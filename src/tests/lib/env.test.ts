@@ -37,3 +37,37 @@ describe('env — VITE_BUSINESS_TIME_ZONE', () => {
     await expect(loadEnv()).rejects.toThrow('Variáveis de ambiente inválidas');
   });
 });
+
+describe('env — VITE_POSTHOG_API_KEY e VITE_POSTHOG_HOST', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
+  });
+
+  it('vazias viram undefined', async () => {
+    vi.stubEnv('VITE_POSTHOG_API_KEY', '');
+    vi.stubEnv('VITE_POSTHOG_HOST', '');
+
+    const env = await loadEnv();
+
+    expect(env.VITE_POSTHOG_API_KEY).toBeUndefined();
+    expect(env.VITE_POSTHOG_HOST).toBeUndefined();
+  });
+
+  it('aceita chave e host definidos', async () => {
+    vi.stubEnv('VITE_POSTHOG_API_KEY', 'phc_chave_ficticia');
+    vi.stubEnv('VITE_POSTHOG_HOST', 'https://eu.i.posthog.com');
+
+    const env = await loadEnv();
+
+    expect(env.VITE_POSTHOG_API_KEY).toBe('phc_chave_ficticia');
+    expect(env.VITE_POSTHOG_HOST).toBe('https://eu.i.posthog.com');
+  });
+
+  it('host que não é URL derruba o boot', async () => {
+    vi.stubEnv('VITE_POSTHOG_HOST', 'eu.i.posthog');
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    await expect(loadEnv()).rejects.toThrow('Variáveis de ambiente inválidas');
+  });
+});

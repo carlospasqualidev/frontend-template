@@ -25,7 +25,8 @@
     "build-storybook": "storybook build",
     "clean": "node -e \"const{rmSync,existsSync}=require('node:fs');for(const p of ['dist','node_modules/.tmp','node_modules/.vite','node_modules/.cache','storybook-static','playwright-report','test-results']){if(existsSync(p)){rmSync(p,{recursive:true,force:true});console.log('removed',p);}}\"",
     "prepare": "husky",
-    "test:layers": "playwright test --config=playwright.storybook.config.ts"
+    "test:layers": "playwright test --config=playwright.storybook.config.ts",
+    "test:e2e:posthog": "playwright test --config=playwright.posthog.config.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "5.3.0",
@@ -38,6 +39,7 @@
     "clsx": "2.1.1",
     "date-fns": "4.4.0",
     "lucide-react": "1.48.0",
+    "posthog-js": "1.456.7",
     "radix-ui": "1.6.7",
     "react": "19.3.0",
     "react-day-picker": "10.0.1",

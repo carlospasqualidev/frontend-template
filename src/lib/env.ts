@@ -56,6 +56,19 @@ const envSchema = z.object({
     (value) => (value === '' ? undefined : value),
     z.url().optional()
   ),
+  /**
+   * Chave pública do projeto PostHog. Ausente ou vazia: analytics inerte.
+   * Só inicia em build de produção e com `VITE_POSTHOG_HOST` também definido.
+   */
+  VITE_POSTHOG_API_KEY: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.string().optional()
+  ),
+  /** Host da API do PostHog (ex.: `https://eu.i.posthog.com`). Ausente ou vazio: analytics inerte. */
+  VITE_POSTHOG_HOST: z.preprocess(
+    (value) => (value === '' ? undefined : value),
+    z.url().optional()
+  ),
 });
 
 const parsed = envSchema.safeParse(import.meta.env);

@@ -41,6 +41,9 @@ export default defineConfig({
       // Vazio de propósito: o schema normaliza '' para `undefined`, então o
       // reporte de erro externo fica desligado nos testes.
       VITE_ERROR_LOG_URL: '',
+      // Vazias pelo mesmo motivo: o analytics fica inerte nos testes.
+      VITE_POSTHOG_API_KEY: '',
+      VITE_POSTHOG_HOST: '',
     },
     // Vitest cobre só unidade/integração em src/tests/ (`.test.ts(x)`).
     // Os specs `.spec.ts` de `e2e/` são do Playwright — sem isso o Vitest os

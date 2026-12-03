@@ -16,7 +16,9 @@ export default defineConfig({
   testDir: './e2e',
   // Os specs de EMPILHAMENTO rodam contra o Storybook, com config própria
   // (`playwright.storybook.config.ts` / `pnpm run test:layers`), sem backend.
-  testIgnore: ['**/storybook/**'],
+  // Os do PostHog rodam contra o build de produção, também com config própria
+  // (`playwright.posthog.config.ts` / `pnpm run test:e2e:posthog`).
+  testIgnore: ['**/storybook/**', '**/posthog/**'],
   globalSetup: './e2e/globalSetup.ts',
   // Falha se um `test.only` for commitado por engano.
   forbidOnly: !!process.env.CI,

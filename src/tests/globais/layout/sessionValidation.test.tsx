@@ -3,7 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { SessionValidation } from '@/components/global/layout/sessionValidation';
 import { useSessionStore } from '@/hooks/useSessionStore';
+import { analyticsClient, captureAnalyticsEvent } from '@/lib/posthog';
 import type { IUser } from '@/types/user/types';
+
+vi.mock('@/lib/posthog', async () =>
+  (await import('@/tests/helpers/posthogMock')).createPosthogMock()
+);
 
 const navigate = vi.fn();
 
@@ -47,6 +52,7 @@ beforeEach(() => {
 
 afterEach(() => {
   useSessionStore.setState({ user: null });
+  vi.clearAllMocks();
 });
 
 describe('SessionValidation', () => {
@@ -96,6 +102,29 @@ describe('SessionValidation', () => {
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(useSessionStore.getState().user).toBeNull();
+  });
+
+  it('boot com sessão válida identifica sem emitir evento', async () => {
+    validate.mockResolvedValue({ user });
+    renderGate();
+
+    expect(await screen.findByText('Conteúdo protegido')).toBeInTheDocument();
+    expect(analyticsClient.identify).toHaveBeenCalledWith(user.id, {
+      is_internal: false,
+    });
+    expect(analyticsClient.reset).not.toHaveBeenCalled();
+    expect(captureAnalyticsEvent).not.toHaveBeenCalled();
+  });
+
+  // F4: sessão expirada no boot, sem usuário em memória.
+  it('sessão inválida no boot reseta a identidade, sem user_signed_out', async () => {
+    validate.mockRejectedValue(new Error('401'));
+    renderGate();
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(analyticsClient.reset).toHaveBeenCalled();
+    expect(analyticsClient.identify).not.toHaveBeenCalled();
+    expect(captureAnalyticsEvent).not.toHaveBeenCalled();
   });
 
   // Se o logout do servidor também falhar, o redirecionamento tem que acontecer

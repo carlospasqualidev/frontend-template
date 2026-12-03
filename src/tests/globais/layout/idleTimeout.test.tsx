@@ -1,22 +1,33 @@
 import { act, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+type SignOutOptions = Parameters<SessionStore.ISessionStore['signOut']>[0];
+
 const navigateSpy = vi.fn();
-const signOutSpy = vi.fn(() => Promise.resolve());
+const signOutSpy = vi.fn((_options?: SignOutOptions) => Promise.resolve());
 
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navigateSpy }));
 vi.mock('sonner', () => ({ toast: { info: vi.fn() } }));
 vi.mock('@/hooks/useSessionStore', () => ({
   useSessionStore: (
     selector: (state: {
-      signOut: () => Promise<void>;
+      signOut: (options?: SignOutOptions) => Promise<void>;
       user: unknown;
     }) => unknown
   ) => selector({ signOut: signOutSpy, user: { id: '1' } }),
 }));
+vi.mock('@/services/session/sessionService', () => ({
+  sessionService: { signOut: vi.fn(() => Promise.resolve({ success: true })) },
+}));
+vi.mock('@/lib/posthog', async () =>
+  (await import('@/tests/helpers/posthogMock')).createPosthogMock()
+);
 
 // Importado depois dos mocks.
 import { useIdleLogout } from '@/hooks/useIdleLogout';
+import type * as SessionStore from '@/hooks/useSessionStore';
+import { analyticsClient, captureAnalyticsEvent } from '@/lib/posthog';
+import type { IUser } from '@/types/user/types';
 
 function Harness({ idleMinutes }: { idleMinutes: number }) {
   const { warning, secondsLeft, continueSession } = useIdleLogout(
@@ -37,8 +48,7 @@ function Harness({ idleMinutes }: { idleMinutes: number }) {
 describe('useIdleLogout — logout por inatividade', () => {
   beforeEach(() => {
     vi.useFakeTimers();
-    navigateSpy.mockClear();
-    signOutSpy.mockClear();
+    vi.clearAllMocks();
   });
   afterEach(() => {
     vi.runOnlyPendingTimers();
@@ -61,6 +71,8 @@ describe('useIdleLogout — logout por inatividade', () => {
       await vi.advanceTimersByTimeAsync(60_000);
     });
     expect(signOutSpy).toHaveBeenCalledTimes(1);
+    // Esta aba originou a saída: o `user_signed_out` sai daqui.
+    expect(signOutSpy).toHaveBeenCalledWith({ track: true });
     // A sessão acabou: a saída não passa pelo guard de edição não salva.
     expect(navigateSpy).toHaveBeenCalledWith({
       to: '/login',
@@ -152,6 +164,48 @@ describe('useIdleLogout — logout por inatividade', () => {
 
     expect(screen.getByTestId('warning')).toHaveTextContent('off');
     expect(signOutSpy).not.toHaveBeenCalled();
+  });
+
+  // F3: o logout chega de outra aba, que já emitiu o `user_signed_out`. Esta
+  // aba encerra a sessão no store real e reseta o analytics, sem repetir o
+  // evento (ele cairia na identidade anônima nova, já resetada lá).
+  it('logout de outra aba: encerra uma vez, reseta e não emite user_signed_out', async () => {
+    const { useSessionStore: realStore } = await vi.importActual<
+      typeof SessionStore
+    >('@/hooks/useSessionStore');
+    const maria: IUser = {
+      id: 'b6f1c7a2-0000-4000-8000-000000000001',
+      name: 'Maria Silva',
+      email: 'maria@example.com',
+      image: null,
+      permissions: [],
+      idleTimeoutMinutes: 2,
+    };
+    realStore.setState({ user: maria });
+    signOutSpy.mockImplementationOnce((options) =>
+      realStore.getState().signOut(options)
+    );
+    render(<Harness idleMinutes={2} />);
+
+    await act(async () => {
+      window.dispatchEvent(
+        new StorageEvent('storage', {
+          key: 'app:idleLogoutAt',
+          newValue: String(Date.now()),
+          storageArea: localStorage,
+        })
+      );
+    });
+
+    expect(signOutSpy).toHaveBeenCalledTimes(1);
+    expect(signOutSpy).toHaveBeenCalledWith({ track: false });
+    expect(analyticsClient.reset).toHaveBeenCalled();
+    expect(captureAnalyticsEvent).not.toHaveBeenCalled();
+    expect(realStore.getState().user).toBeNull();
+    expect(navigateSpy).toHaveBeenCalledWith({
+      to: '/login',
+      ignoreBlocker: true,
+    });
   });
 
   it('localStorage indisponível não quebra o hook (segue só nesta aba)', async () => {

@@ -5,6 +5,8 @@ import { handleSessionSubmitError } from './handleSessionSubmitError';
 import { SessionTemplate } from './sessionTemplate';
 
 import { useSessionStore } from '@/hooks/useSessionStore';
+import { ANALYTICS_EVENTS } from '@/lib/analytics';
+import { captureUserEvent } from '@/lib/analyticsUser';
 import { useZodForm } from '@/lib/forms/useZodForm';
 import { sessionService } from '@/services/session/sessionService';
 import { Button } from '@/components/global/button/button';
@@ -43,6 +45,7 @@ export function LoginScreen() {
     try {
       const { user } = await sessionService.signIn(values);
       setUser(user);
+      captureUserEvent(ANALYTICS_EVENTS.USER_SIGNED_IN, user);
       navigate({ to: '/', replace: true });
     } catch (error) {
       handleSessionSubmitError(error);

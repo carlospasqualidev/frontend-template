@@ -73,7 +73,8 @@ export function useIdleLogout(idleMinutes: number, enabled: boolean) {
       if (options?.broadcast !== false) {
         writeStoredTimestamp(LOGOUT_STORAGE_KEY, Date.now());
       }
-      await signOut();
+      // Logout recebido de outra aba: o `user_signed_out` já saiu lá.
+      await signOut({ track: options?.broadcast !== false });
       // A sessão acabou: uma edição não salva não tem mais onde ser salva, e a
       // saída não passa pelo guard de edição não salva.
       navigate({ to: '/login', ignoreBlocker: true });

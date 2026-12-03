@@ -9,7 +9,13 @@ import { ThemeProvider } from '@/hooks/useThemeProvider';
 import { SignupScreen } from '@/screens/session/signup';
 import { axiosApi } from '@/services/api/api';
 import { sendErrorMessage } from '@/services/api/errorHandlers';
+import { analyticsClient, captureAnalyticsEvent } from '@/lib/posthog';
 import { respondWith } from '@/tests/helpers/axiosAdapter';
+import { MOCK_GLOBAL_PROPERTIES } from '@/tests/helpers/posthogMock';
+
+vi.mock('@/lib/posthog', async () =>
+  (await import('@/tests/helpers/posthogMock')).createPosthogMock()
+);
 
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
 
@@ -131,6 +137,44 @@ describe('SignupScreen: validação no limite do `register`', () => {
 });
 
 describe('SignupScreen: envio', () => {
+  it('cadastro aceito: identifica e emite só user_registered', async () => {
+    axiosApi.defaults.adapter = respondWith(201, {
+      success: true,
+      user: {
+        id: 'b6f1c7a2-0000-4000-8000-000000000002',
+        name: VALID.name,
+        email: VALID.email,
+        image: null,
+        permissions: [],
+        idleTimeoutMinutes: 20,
+        companyId: 'c0ffee00-0000-4000-8000-000000000001',
+      },
+    });
+
+    await submitSignup();
+
+    await waitFor(() =>
+      expect(navigate).toHaveBeenCalledWith({ to: '/', replace: true })
+    );
+    const expected = {
+      is_internal: false,
+      company_id: 'c0ffee00-0000-4000-8000-000000000001',
+    };
+    expect(analyticsClient.identify).toHaveBeenCalledWith(
+      'b6f1c7a2-0000-4000-8000-000000000002',
+      expected
+    );
+    expect(captureAnalyticsEvent).toHaveBeenCalledTimes(1);
+    expect(captureAnalyticsEvent).toHaveBeenCalledWith('user_registered', {
+      ...MOCK_GLOBAL_PROPERTIES,
+      ...expected,
+    });
+    expect(captureAnalyticsEvent).not.toHaveBeenCalledWith(
+      'user_signed_in',
+      expect.anything()
+    );
+  });
+
   it('cadastro recusado: mostra o toast do servidor, sem rejeição sem tratamento', async () => {
     axiosApi.defaults.adapter = respondWith(409, {
       message: 'Já existe uma conta com este e-mail.',

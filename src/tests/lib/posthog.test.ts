@@ -6,6 +6,7 @@ import packageJson from '../../../package.json';
 const posthogMock = vi.hoisted(() => ({
   init: vi.fn(),
   register: vi.fn(),
+  unregister: vi.fn(),
   identify: vi.fn(),
   reset: vi.fn(),
   capture: vi.fn(),
@@ -35,11 +36,14 @@ function callEveryClientMethod(
   client.reset();
   client.capture('user_signed_in');
   client.captureException(new Error('falha'));
+  client.register({ is_internal: false });
+  client.unregister('company_id');
 }
 
 function expectNoSdkCall(): void {
   expect(posthogMock.init).not.toHaveBeenCalled();
   expect(posthogMock.register).not.toHaveBeenCalled();
+  expect(posthogMock.unregister).not.toHaveBeenCalled();
   expect(posthogMock.identify).not.toHaveBeenCalled();
   expect(posthogMock.reset).not.toHaveBeenCalled();
   expect(posthogMock.capture).not.toHaveBeenCalled();
@@ -186,6 +190,8 @@ describe('initAnalytics — ativo', () => {
     analyticsClient.reset();
     analyticsClient.capture('user_signed_in', { app_name: 'Frontend' });
     analyticsClient.captureException(error);
+    analyticsClient.register({ is_internal: true });
+    analyticsClient.unregister('company_id');
 
     expect(posthogMock.identify).toHaveBeenCalledWith('user-1');
     expect(posthogMock.reset).toHaveBeenCalledWith();
@@ -193,6 +199,22 @@ describe('initAnalytics — ativo', () => {
       app_name: 'Frontend',
     });
     expect(posthogMock.captureException).toHaveBeenCalledWith(error);
+    expect(posthogMock.register).toHaveBeenLastCalledWith({
+      is_internal: true,
+    });
+    expect(posthogMock.unregister).toHaveBeenCalledWith('company_id');
+  });
+});
+
+describe('buildGlobalProperties', () => {
+  it('devolve as mesmas globais que o init registra', async () => {
+    stubActiveEnv();
+    vi.stubEnv('VITE_PROJECT_ENVIRONMENT', 'Production');
+    const { initAnalytics, buildGlobalProperties } = await loadPosthog();
+
+    initAnalytics();
+
+    expect(posthogMock.register).toHaveBeenCalledWith(buildGlobalProperties());
   });
 });
 
@@ -213,6 +235,41 @@ describe('captureAnalyticsEvent', () => {
     captureAnalyticsEvent('user_signed_in', globals);
 
     expect(posthogMock.capture).toHaveBeenCalledWith('user_signed_in', globals);
+  });
+
+  it('omite app_environment e company_id vazios', async () => {
+    stubActiveEnv();
+    const { initAnalytics, captureAnalyticsEvent } = await loadPosthog();
+
+    initAnalytics();
+    captureAnalyticsEvent('user_signed_out', {
+      ...globals,
+      app_environment: '',
+      company_id: '',
+    });
+
+    const [, captured] = posthogMock.capture.mock.calls.at(0) ?? [];
+    expect(captured).not.toHaveProperty('app_environment');
+    expect(captured).not.toHaveProperty('company_id');
+    expect(captured).toEqual({
+      app_platform: 'web',
+      app_name: 'Frontend',
+      app_version: '1.0.0',
+      is_internal: false,
+    });
+  });
+
+  it('repassa company_id preenchido', async () => {
+    stubActiveEnv();
+    const { initAnalytics, captureAnalyticsEvent } = await loadPosthog();
+
+    initAnalytics();
+    captureAnalyticsEvent('user_signed_in', { ...globals, company_id: 'c-1' });
+
+    expect(posthogMock.capture).toHaveBeenCalledWith('user_signed_in', {
+      ...globals,
+      company_id: 'c-1',
+    });
   });
 
   it('inerte, não captura', async () => {

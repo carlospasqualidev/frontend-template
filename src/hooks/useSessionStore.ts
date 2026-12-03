@@ -1,6 +1,12 @@
 import { isAxiosError } from 'axios';
 import { create } from 'zustand';
 
+import { ANALYTICS_EVENTS } from '@/lib/analytics';
+import {
+  captureUserEvent,
+  identifyAnalyticsUser,
+  resetAnalyticsUser,
+} from '@/lib/analyticsUser';
 import { sendErrorMessage } from '@/services/api/errorHandlers';
 import { sessionUserRef } from '@/services/api/sessionUserRef';
 import { sessionService } from '@/services/session/sessionService';
@@ -9,7 +15,12 @@ import type { IUser } from '@/types/user/types';
 export interface ISessionStore {
   user: IUser | null;
   setUser: (user: IUser | null) => void;
-  signOut: () => Promise<void>;
+  /**
+   * Encerra a sessão. `track: false` só no logout recebido de outra aba: o
+   * `user_signed_out` sai uma vez, na aba que originou a saída; o reset do
+   * analytics acontece igual.
+   */
+  signOut: (options?: { track?: boolean }) => Promise<void>;
   /**
    * Relê a pessoa da sessão (`GET /client/users/me`) quando as permissões
    * dela podem ter mudado com a sessão aberta (editar um cargo que ela tem):
@@ -21,16 +32,28 @@ export interface ISessionStore {
 
 export const useSessionStore = create<ISessionStore>((set, get) => ({
   user: null,
+  // Ponto único que liga a sessão ao analytics: com usuário identifica, sem
+  // usuário libera a identidade (o próximo usuário do navegador não a herda).
   setUser: (user) => {
     sessionUserRef.set(user);
     set({ user });
+    if (user) {
+      identifyAnalyticsUser(user);
+    } else {
+      resetAnalyticsUser();
+    }
   },
-  signOut: async () => {
+  signOut: async (options) => {
     try {
       await sessionService.signOut();
     } finally {
-      sessionUserRef.set(null);
-      set({ user: null });
+      // Mesmo com o servidor falhando a sessão local acaba: o evento sai ainda
+      // com a identidade de quem saiu, antes do reset do `setUser(null)`.
+      const signedOutUser = get().user;
+      if (signedOutUser && options?.track !== false) {
+        captureUserEvent(ANALYTICS_EVENTS.USER_SIGNED_OUT, signedOutUser);
+      }
+      get().setUser(null);
     }
   },
   refreshUser: async () => {

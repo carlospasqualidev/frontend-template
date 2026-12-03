@@ -23,10 +23,12 @@ export interface AnalyticsClient {
   reset: (...args: Parameters<PostHog['reset']>) => void;
   capture: (...args: Parameters<PostHog['capture']>) => void;
   captureException: (...args: Parameters<PostHog['captureException']>) => void;
+  register: (...args: Parameters<PostHog['register']>) => void;
+  unregister: (...args: Parameters<PostHog['unregister']>) => void;
 }
 
 /** Globais registradas no init. `company_id` e `is_internal` entram depois, com a sessão. */
-type RegisteredGlobalProperties = Pick<
+export type RegisteredGlobalProperties = Pick<
   AnalyticsGlobalProperties,
   'app_platform' | 'app_name' | 'app_version'
 > &
@@ -79,7 +81,8 @@ export function sanitizeUrls(
   };
 }
 
-function buildGlobalProperties(): RegisteredGlobalProperties {
+/** Globais da plataforma, registradas no init e de novo depois de cada `reset()`. */
+export function buildGlobalProperties(): RegisteredGlobalProperties {
   return {
     ...(env.VITE_PROJECT_ENVIRONMENT
       ? { app_environment: env.VITE_PROJECT_ENVIRONMENT }
@@ -135,9 +138,23 @@ export const analyticsClient: AnalyticsClient = {
   captureException: (...args) => {
     if (initialized) posthog.captureException(...args);
   },
+  register: (...args) => {
+    if (initialized) posthog.register(...args);
+  },
+  unregister: (...args) => {
+    if (initialized) posthog.unregister(...args);
+  },
 };
 
-/** Captura de evento de produto, amarrada ao vocabulário de `@/lib/analytics`. */
+/**
+ * Captura de evento de produto, amarrada ao vocabulário de `@/lib/analytics`.
+ * `app_environment` e `company_id` vazios saem omitidos, nunca como `''`.
+ */
 export const captureAnalyticsEvent: AnalyticsCapture = (event, properties) => {
-  analyticsClient.capture(event, properties);
+  const { app_environment, company_id, ...eventProperties } = properties;
+  analyticsClient.capture(event, {
+    ...eventProperties,
+    ...(app_environment ? { app_environment } : {}),
+    ...(company_id ? { company_id } : {}),
+  });
 };

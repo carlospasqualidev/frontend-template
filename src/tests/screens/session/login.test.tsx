@@ -6,10 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useSessionStore } from '@/hooks/useSessionStore';
 import { ThemeProvider } from '@/hooks/useThemeProvider';
+import { analyticsClient, captureAnalyticsEvent } from '@/lib/posthog';
 import { LoginScreen } from '@/screens/session/login';
 import { axiosApi } from '@/services/api/api';
 import { sendErrorMessage } from '@/services/api/errorHandlers';
 import { respondWith } from '@/tests/helpers/axiosAdapter';
+import { MOCK_GLOBAL_PROPERTIES } from '@/tests/helpers/posthogMock';
+
+vi.mock('@/lib/posthog', async () =>
+  (await import('@/tests/helpers/posthogMock')).createPosthogMock()
+);
 
 const { navigate } = vi.hoisted(() => ({ navigate: vi.fn() }));
 
@@ -54,7 +60,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-async function submitLogin() {
+async function submitLogin(email = 'maria@example.com') {
   const user = userEvent.setup();
   render(
     <ThemeProvider storageKey="test-theme">
@@ -62,7 +68,7 @@ async function submitLogin() {
     </ThemeProvider>
   );
 
-  await user.type(screen.getByLabelText('E-mail'), 'maria@example.com');
+  await user.type(screen.getByLabelText('E-mail'), email);
   await user.type(screen.getByLabelText('Senha'), 'segredo-123');
   await user.click(screen.getByRole('button', { name: 'Entrar' }));
 }
@@ -93,6 +99,59 @@ describe('LoginScreen', () => {
     );
     expect(useSessionStore.getState().user?.email).toBe('maria@example.com');
   });
+
+  it.each([
+    {
+      case: 'pessoa interna com empresa',
+      email: 'ana@AdaSoftwareHouse.com',
+      companyId: 'c0ffee00-0000-4000-8000-000000000001',
+      expected: {
+        is_internal: true,
+        company_id: 'c0ffee00-0000-4000-8000-000000000001',
+      },
+    },
+    {
+      case: 'pessoa externa sem empresa',
+      email: 'maria@example.com',
+      companyId: undefined,
+      expected: { is_internal: false },
+    },
+  ])(
+    '$case: identifica e emite user_signed_in depois',
+    async ({ email, companyId, expected }) => {
+      axiosApi.defaults.adapter = respondWith(200, {
+        success: true,
+        user: {
+          id: 'b6f1c7a2-0000-4000-8000-000000000001',
+          name: 'Maria Silva',
+          email,
+          image: null,
+          permissions: [],
+          idleTimeoutMinutes: 20,
+          ...(companyId ? { companyId } : {}),
+        },
+      });
+
+      await submitLogin(email);
+
+      await waitFor(() =>
+        expect(captureAnalyticsEvent).toHaveBeenCalledWith('user_signed_in', {
+          ...MOCK_GLOBAL_PROPERTIES,
+          ...expected,
+        })
+      );
+      expect(analyticsClient.identify).toHaveBeenCalledWith(
+        'b6f1c7a2-0000-4000-8000-000000000001',
+        expected
+      );
+      expect(captureAnalyticsEvent).toHaveBeenCalledTimes(1);
+      const [identifyOrder] = vi.mocked(analyticsClient.identify).mock
+        .invocationCallOrder;
+      const [captureOrder] = vi.mocked(captureAnalyticsEvent).mock
+        .invocationCallOrder;
+      expect(identifyOrder).toBeLessThan(captureOrder ?? 0);
+    }
+  );
 
   // Recusa do servidor: o toast é o do interceptor, com a mensagem dele; a
   // tela não repete o toast nem deixa a rejeição sem tratamento.

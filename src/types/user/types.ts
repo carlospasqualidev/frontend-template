@@ -13,6 +13,12 @@ export interface IUser {
   email: string;
   image: string | null;
   /**
+   * Empresa do usuário (id interno, não PII). O backend atual sempre envia; é
+   * opcional para não derrubar a sessão contra server anterior ao campo
+   * (decisão 2-A da ADA-1.13).
+   */
+  companyId?: string;
+  /**
    * Permissões efetivas do usuário, já achatadas pelo backend no formato
    * `modulo.entidade.acao` (ex.: `backoffice.users.read`). Usadas só para
    * AJUSTAR a UI (esconder item de menu/ação) — o backend continua sendo a

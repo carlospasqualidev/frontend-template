@@ -56,6 +56,7 @@ const SESSION_USER = {
   name: 'Camila Souza',
   email: 'camila@example.com',
   image: null,
+  companyId: '01a0f253-fc4e-745c-b069-dff39ba3116f',
   permissions: [],
   idleTimeoutMinutes: 20,
 };

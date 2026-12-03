@@ -17,6 +17,7 @@ function makeServerUser(overrides: Record<string, unknown> = {}) {
     name: 'Maria Silva',
     email: 'maria@example.com',
     image: null,
+    companyId: 'c3d2e1f0-0000-4000-8000-000000000001',
     permissions: ['backoffice.audit.read', 'backoffice.users.read'],
     idleTimeoutMinutes: 30,
     ...overrides,
@@ -73,6 +74,31 @@ describe('sessionService.signIn', () => {
       sessionService.signIn({ email: 'maria@example.com', password: 'x' })
     ).rejects.toThrow();
   });
+
+  // Sessão antiga em cache ou server anterior ao campo: não derruba o boot.
+  it('aceita o usuário sem `companyId`, sem inventar a chave', async () => {
+    const { companyId: _companyId, ...withoutCompany } = makeServerUser();
+    post.mockResolvedValue({ success: true, user: withoutCompany });
+
+    const response = await sessionService.signIn({
+      email: 'maria@example.com',
+      password: 'x',
+    });
+
+    expect(response.user).toEqual(withoutCompany);
+    expect(response.user).not.toHaveProperty('companyId');
+  });
+
+  it('rejeita `companyId` que não é texto', async () => {
+    post.mockResolvedValue({
+      success: true,
+      user: makeServerUser({ companyId: 123 }),
+    });
+
+    await expect(
+      sessionService.signIn({ email: 'maria@example.com', password: 'x' })
+    ).rejects.toThrow();
+  });
 });
 
 describe('sessionService.signUp', () => {
@@ -94,6 +120,9 @@ describe('sessionService.signUp', () => {
       'backoffice.audit.read',
       'backoffice.users.read',
     ]);
+    expect(response.user.companyId).toBe(
+      'c3d2e1f0-0000-4000-8000-000000000001'
+    );
   });
 });
 

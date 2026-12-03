@@ -15,13 +15,14 @@ export interface ISignUpService {
 
 /**
  * Shape do usuário da sessão no contrato do backend (`../server-template/docs/openapi.json`,
- * `user` de `/client/session/login`, `/register` e `/client/users/me`).
+ * `user` de `/client/session/login`, `/register` e `GET`/`PATCH /client/users/me`).
  */
 export const sessionUserSchema = z.object({
   id: z.string(),
   name: z.string(),
   email: z.string(),
   image: z.string().nullable(),
+  companyId: z.string().optional(),
   permissions: z.array(z.string()),
   idleTimeoutMinutes: z.number().int(),
 }) satisfies z.ZodType<IUser>;

@@ -117,8 +117,11 @@ Propriedades presentes nos eventos, e quem preenche cada uma:
 | `is_internal`     | `identifyAnalyticsUser`, ao entrar a sessão                            |
 | `company_id`      | `identifyAnalyticsUser`, só quando o usuário tem `companyId` não vazio |
 
-O `resetAnalyticsUser` roda no logout (`setUser(null)`): apaga `is_internal` e
-`company_id` e registra de novo só as quatro do `initAnalytics`.
+O `resetAnalyticsUser` roda no logout (`setUser(null)`) e só reseta quando o SDK
+guarda uma pessoa identificada, inclusive a de uma sessão que expirou com o app
+fechado: apaga `is_internal` e `company_id` e registra de novo só as quatro do
+`initAnalytics`. Com o SDK já anônimo, não reseta, para preservar o id anônimo
+até o `identify`.
 
 O `captureAnalyticsEvent` não preenche nada: quem chama passa todas as
 propriedades. O `captureUserEvent(event, user)` monta as seis a partir do usuário.

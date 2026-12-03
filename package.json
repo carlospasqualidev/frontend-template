@@ -23,7 +23,7 @@
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
     "build-storybook": "storybook build",
-    "clean": "node -e \"const{rmSync,existsSync}=require('node:fs');for(const p of ['dist','node_modules/.tmp','node_modules/.vite','node_modules/.cache','storybook-static','playwright-report','test-results']){if(existsSync(p)){rmSync(p,{recursive:true,force:true});console.log('removed',p);}}\"",
+    "clean": "node -e \"const{rmSync,existsSync}=require('node:fs');for(const p of ['dist','node_modules/.tmp','node_modules/.vite','node_modules/.cache','storybook-static','playwright-report','test-results','test-results-posthog']){if(existsSync(p)){rmSync(p,{recursive:true,force:true});console.log('removed',p);}}\"",
     "prepare": "husky",
     "test:layers": "playwright test --config=playwright.storybook.config.ts",
     "test:e2e:posthog": "playwright test --config=playwright.posthog.config.ts"

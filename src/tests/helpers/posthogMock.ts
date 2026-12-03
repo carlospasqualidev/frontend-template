@@ -26,6 +26,8 @@ export function createPosthogMock(): Pick<
       captureException: vi.fn(),
       register: vi.fn(),
       unregister: vi.fn(),
+      // Identificado por padrão: o caso em que o reset precisa acontecer.
+      isIdentified: vi.fn(() => true),
     },
     buildGlobalProperties: vi.fn(() => ({ ...MOCK_GLOBAL_PROPERTIES })),
     captureAnalyticsEvent: vi.fn(),

@@ -11,6 +11,7 @@ const posthogMock = vi.hoisted(() => ({
   reset: vi.fn(),
   capture: vi.fn(),
   captureException: vi.fn(),
+  get_property: vi.fn(),
 }));
 
 vi.mock('posthog-js', () => ({ default: posthogMock }));
@@ -38,9 +39,11 @@ function callEveryClientMethod(
   client.captureException(new Error('falha'));
   client.register({ is_internal: false });
   client.unregister('company_id');
+  expect(client.isIdentified()).toBe(false);
 }
 
 function expectNoSdkCall(): void {
+  expect(posthogMock.get_property).not.toHaveBeenCalled();
   expect(posthogMock.init).not.toHaveBeenCalled();
   expect(posthogMock.register).not.toHaveBeenCalled();
   expect(posthogMock.unregister).not.toHaveBeenCalled();
@@ -204,6 +207,23 @@ describe('initAnalytics — ativo', () => {
       is_internal: true,
     });
     expect(posthogMock.unregister).toHaveBeenCalledWith('company_id');
+  });
+
+  // `$user_state` é o que o SDK grava: `identified` no `identify`,
+  // `anonymous` no `reset()` e no init de um navegador novo.
+  it.each([
+    ['identified', true],
+    ['anonymous', false],
+    [undefined, false],
+  ])('isIdentified com $user_state %s: %s', async (userState, expected) => {
+    stubActiveEnv();
+    const { initAnalytics, analyticsClient } = await loadPosthog();
+    posthogMock.get_property.mockReturnValueOnce(userState);
+
+    initAnalytics();
+
+    expect(analyticsClient.isIdentified()).toBe(expected);
+    expect(posthogMock.get_property).toHaveBeenCalledWith('$user_state');
   });
 });
 

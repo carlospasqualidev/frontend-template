@@ -47,6 +47,7 @@ beforeEach(() => {
   navigate.mockClear();
   validate.mockReset();
   signOut.mockReset().mockResolvedValue(undefined);
+  vi.mocked(analyticsClient.isIdentified).mockReset().mockReturnValue(true);
   useSessionStore.setState({ user: null });
 });
 
@@ -116,15 +117,33 @@ describe('SessionValidation', () => {
     expect(captureAnalyticsEvent).not.toHaveBeenCalled();
   });
 
-  // F4: sessão expirada no boot, sem usuário em memória.
-  it('sessão inválida no boot reseta a identidade, sem user_signed_out', async () => {
+  // F4: sessão expirada no boot (inclusive com o app fechado), sem usuário em
+  // memória, mas com a identidade anterior ainda gravada no SDK.
+  // O boot limpa a sessão duas vezes (`setUser(null)` e `signOut`); como no
+  // SDK, o primeiro reset deixa a identidade anônima e o segundo não roda.
+  it('sessão inválida no boot reseta a identidade uma vez, sem user_signed_out', async () => {
+    vi.mocked(analyticsClient.isIdentified)
+      .mockReturnValueOnce(true)
+      .mockReturnValue(false);
     validate.mockRejectedValue(new Error('401'));
     renderGate();
 
     await waitFor(() => expect(navigate).toHaveBeenCalled());
-    expect(analyticsClient.reset).toHaveBeenCalled();
+    expect(analyticsClient.reset).toHaveBeenCalledTimes(1);
     expect(analyticsClient.identify).not.toHaveBeenCalled();
     expect(captureAnalyticsEvent).not.toHaveBeenCalled();
+  });
+
+  // Com o SDK já anônimo, o reset trocaria o id anônimo e descolaria o
+  // `$pageview` pré-login do `identify` seguinte.
+  it('sessão inválida no boot com o SDK já anônimo não reseta', async () => {
+    vi.mocked(analyticsClient.isIdentified).mockReturnValue(false);
+    validate.mockRejectedValue(new Error('401'));
+    renderGate();
+
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    expect(analyticsClient.reset).not.toHaveBeenCalled();
+    expect(analyticsClient.register).not.toHaveBeenCalled();
   });
 
   // Se o logout do servidor também falhar, o redirecionamento tem que acontecer

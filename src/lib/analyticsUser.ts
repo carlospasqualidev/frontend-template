@@ -38,8 +38,15 @@ export function identifyAnalyticsUser(user: IUser): void {
   }
 }
 
-/** Libera a identidade e registra de novo as globais do init, que o `reset()` apaga. */
+/**
+ * Libera a identidade e registra de novo as globais do init, que o `reset()`
+ * apaga. Reseta sempre que o SDK guarda uma pessoa identificada, inclusive a
+ * de uma sessão que expirou com o app fechado. Já anônimo, não reseta: o
+ * reset trocaria o id anônimo e descolaria o `$pageview` pré-login do
+ * `identify` seguinte.
+ */
 export function resetAnalyticsUser(): void {
+  if (!analyticsClient.isIdentified()) return;
   analyticsClient.reset();
   analyticsClient.register(buildGlobalProperties());
 }

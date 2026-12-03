@@ -24,19 +24,20 @@ src/
 
 ## Scripts
 
-| Script                  | O que faz                                               |
-| ----------------------- | ------------------------------------------------------- |
-| `pnpm run dev`          | Servidor de desenvolvimento (Vite)                      |
-| `pnpm run build`        | Typecheck + build de produção                           |
-| `pnpm run preview`      | Pré-visualiza o build                                   |
-| `pnpm run lint`         | ESLint                                                  |
-| `pnpm run format`       | Prettier (escrita)                                      |
-| `pnpm run format:check` | Prettier (só confere; entra no `check`)                 |
-| `pnpm run typecheck`    | `tsc -b`                                                |
-| `pnpm test`             | Vitest run                                              |
-| `pnpm run test:related` | Vitest só nos testes afetados pelo não commitado        |
-| `pnpm run test:watch`   | Vitest watch                                            |
-| `pnpm run check`        | Lint + format:check + typecheck + test                  |
-| `pnpm run test:e2e`     | E2E (Playwright) contra o `../server-template` no ar    |
-| `pnpm run test:layers`  | Empilhamento (z-index) no navegador, contra o Storybook |
-| `pnpm run clean`        | Remove `dist/` e caches                                 |
+| Script                      | O que faz                                                |
+| --------------------------- | -------------------------------------------------------- |
+| `pnpm run dev`              | Servidor de desenvolvimento (Vite)                       |
+| `pnpm run build`            | Typecheck + build de produção                            |
+| `pnpm run preview`          | Pré-visualiza o build                                    |
+| `pnpm run lint`             | ESLint                                                   |
+| `pnpm run format`           | Prettier (escrita)                                       |
+| `pnpm run format:check`     | Prettier (só confere; entra no `check`)                  |
+| `pnpm run typecheck`        | `tsc -b`                                                 |
+| `pnpm test`                 | Vitest run                                               |
+| `pnpm run test:related`     | Vitest só nos testes afetados pelo não commitado         |
+| `pnpm run test:watch`       | Vitest watch                                             |
+| `pnpm run check`            | Lint + format:check + typecheck + test                   |
+| `pnpm run test:e2e`         | E2E (Playwright) contra o `../server-template` no ar     |
+| `pnpm run test:layers`      | Empilhamento (z-index) no navegador, contra o Storybook  |
+| `pnpm run test:e2e:posthog` | E2E do analytics contra o build de produção, sem backend |
+| `pnpm run clean`            | Remove `dist/` e caches                                  |

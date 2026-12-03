@@ -89,6 +89,23 @@ describe('resetAnalyticsUser', () => {
       .invocationCallOrder;
     expect(resetOrder).toBeLessThan(registerOrder ?? 0);
   });
+
+  it('com o SDK identificado (sessão anterior expirada), reseta', () => {
+    vi.mocked(analyticsClient.isIdentified).mockReturnValueOnce(true);
+
+    resetAnalyticsUser();
+
+    expect(analyticsClient.reset).toHaveBeenCalledTimes(1);
+  });
+
+  it('com o SDK já anônimo, não reseta nem registra (id anônimo preservado)', () => {
+    vi.mocked(analyticsClient.isIdentified).mockReturnValueOnce(false);
+
+    resetAnalyticsUser();
+
+    expect(analyticsClient.reset).not.toHaveBeenCalled();
+    expect(analyticsClient.register).not.toHaveBeenCalled();
+  });
 });
 
 describe('captureUserEvent', () => {

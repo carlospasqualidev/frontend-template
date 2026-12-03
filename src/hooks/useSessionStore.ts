@@ -7,7 +7,7 @@ import {
   identifyAnalyticsUser,
   resetAnalyticsUser,
 } from '@/lib/analyticsUser';
-import { sendErrorMessage } from '@/services/api/errorHandlers';
+import { reportError } from '@/lib/errorReporting';
 import { sessionUserRef } from '@/services/api/sessionUserRef';
 import { sessionService } from '@/services/session/sessionService';
 import type { IUser } from '@/types/user/types';
@@ -73,7 +73,7 @@ export const useSessionStore = create<ISessionStore>((set, get) => ({
         return;
       }
       console.error('Resposta inesperada ao reler a sessão.', error);
-      void sendErrorMessage({ error });
+      reportError(error);
     }
   },
 }));

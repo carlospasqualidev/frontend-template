@@ -67,7 +67,7 @@ describe('ErrorFallback', () => {
   });
 
   // O erro de query tratado na tela (`onRetry={refetch}`) não chama o
-  // `sendErrorMessage`: a tela não pode afirmar um aviso que não houve.
+  // `reportError`: a tela não pode afirmar um aviso que não houve.
   it('sem `reported`, o título fica neutro e não diz que a equipe foi notificada', () => {
     render(<ErrorFallback onRetry={vi.fn()} />);
 

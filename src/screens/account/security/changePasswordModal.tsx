@@ -8,6 +8,7 @@ import { Button } from '@/components/global/button/button';
 import { InputField } from '@/components/global/form/inputField';
 import { Modal, ModalActions } from '@/components/global/modal/modal';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
+import { reportError } from '@/lib/errorReporting';
 import { useZodForm } from '@/lib/forms/useZodForm';
 import {
   EMPTY_PASSWORD_FORM,
@@ -18,7 +19,7 @@ import {
   findPasswordFormIssues,
   type ChangePasswordBody,
 } from '@/services/account/accountApi';
-import { catchHandler, sendErrorMessage } from '@/services/api/errorHandlers';
+import { catchHandler } from '@/services/api/errorHandlers';
 
 const FORM_ID = 'account-password-form';
 
@@ -74,7 +75,7 @@ function ChangePasswordForm({ onChanged }: { onChanged: () => void }) {
       // A resposta 200 fora do contrato ou um bug: a troca pode ter valido.
       if (!isAxiosError(error)) {
         console.error('Falha inesperada ao trocar a senha.', error);
-        void sendErrorMessage({ error });
+        reportError(error);
         toast.error(UNEXPECTED_ERROR_MESSAGE, { id: 'errorToastId' });
         return;
       }

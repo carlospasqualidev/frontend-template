@@ -12,8 +12,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useSessionStore } from '@/hooks/useSessionStore';
 import { ThemeProvider } from '@/hooks/useThemeProvider';
+import { reportError } from '@/lib/errorReporting';
 import { router as appRouter } from '@/routes';
-import { sendErrorMessage } from '@/services/api/errorHandlers';
 import { makeTestQueryClient } from '@/tests/helpers/renderRoutes';
 import type { IUser } from '@/types/user/types';
 
@@ -26,10 +26,7 @@ const renderFailure = vi.hoisted(() => ({
 
 const RENDER_ERROR = new Error('Falha de render do teste');
 
-vi.mock('@/services/api/errorHandlers', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/services/api/errorHandlers')>()),
-  sendErrorMessage: vi.fn(),
-}));
+vi.mock('@/lib/errorReporting', () => ({ reportError: vi.fn() }));
 
 // As telas no lugar das reais, pelo mesmo módulo que as rotas carregam: a
 // árvore de rotas, o layout protegido e o menu são os do app.
@@ -90,7 +87,7 @@ function go(router: AnyRouter, to: string) {
 beforeEach(() => {
   renderFailure.active = true;
   renderFailure.error = RENDER_ERROR;
-  vi.mocked(sendErrorMessage).mockClear();
+  vi.mocked(reportError).mockClear();
   // O React e o roteador escrevem no console o erro que a tela de erro pegou.
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
   vi.spyOn(console, 'warn').mockImplementation(() => undefined);
@@ -118,10 +115,8 @@ describe('Tela de erro das rotas protegidas', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Início' })).toBeInTheDocument();
     expect(screen.getByText(SESSION_USER.name)).toBeInTheDocument();
-    expect(sendErrorMessage).toHaveBeenCalledTimes(1);
-    expect(sendErrorMessage).toHaveBeenCalledWith({
-      error: RENDER_ERROR,
-    });
+    expect(reportError).toHaveBeenCalledTimes(1);
+    expect(reportError).toHaveBeenCalledWith(RENDER_ERROR);
   });
 
   it('"Tentar novamente" com a tela ainda quebrada mostra a tela de erro outra vez e reporta de novo', async () => {
@@ -133,7 +128,7 @@ describe('Tela de erro das rotas protegidas', () => {
 
     await user.click(screen.getByRole('button', { name: /Tentar novamente/ }));
 
-    await waitFor(() => expect(sendErrorMessage).toHaveBeenCalledTimes(2));
+    await waitFor(() => expect(reportError).toHaveBeenCalledTimes(2));
     expect(heading).not.toBeInTheDocument();
     expect(
       screen.getByRole('heading', { name: ERROR_HEADING })
@@ -203,7 +198,7 @@ describe('Tela de erro das rotas protegidas', () => {
     expect(
       screen.queryByRole('heading', { name: ERROR_HEADING })
     ).not.toBeInTheDocument();
-    expect(sendErrorMessage).not.toHaveBeenCalled();
+    expect(reportError).not.toHaveBeenCalled();
   });
 
   it('ir para outra tela pelo menu limpa o erro', async () => {
@@ -231,9 +226,7 @@ describe('Tela de erro das rotas públicas', () => {
     expect(
       screen.queryByRole('link', { name: 'Início' })
     ).not.toBeInTheDocument();
-    expect(sendErrorMessage).toHaveBeenCalledWith({
-      error: RENDER_ERROR,
-    });
+    expect(reportError).toHaveBeenCalledWith(RENDER_ERROR);
 
     renderFailure.active = false;
     await user.click(screen.getByRole('button', { name: /Tentar novamente/ }));

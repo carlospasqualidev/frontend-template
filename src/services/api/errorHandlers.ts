@@ -1,47 +1,11 @@
-import axios from 'axios';
 import { toast } from 'sonner';
 
-import { sessionUserRef } from './sessionUserRef';
-
-import { env } from '@/lib/env';
 import {
   extractResponseMessage,
   hasResponseMessage,
   type ICatchHandler,
   type IThenHandler,
 } from '@/services/api/types';
-
-/**
- * Envia o erro para um serviço de log externo, se `VITE_ERROR_LOG_URL`
- * estiver configurado. Só dispara em produção. Nunca lança — falhas no
- * reporte não devem derrubar a aplicação.
- *
- * Do usuário da sessão vai só o `userId` (id opaco, o mesmo campo que o
- * `server-template` manda ao log): nome e e-mail são dado pessoal (LGPD). Do
- * endereço vai só o `pathname`, sem a query nem o hash: a busca das listagens
- * fica na URL (`filters`) e pode ser um nome ou um e-mail.
- */
-export const sendErrorMessage = async ({ error }: { error: unknown }) => {
-  if (!import.meta.env.PROD || !env.VITE_ERROR_LOG_URL) {
-    return;
-  }
-
-  const errorStack = error instanceof Error ? error.stack : String(error);
-  const user = sessionUserRef.get();
-
-  await axios
-    .post(env.VITE_ERROR_LOG_URL, {
-      projectName: env.VITE_PROJECT_NAME,
-      environment: env.VITE_PROJECT_ENVIRONMENT,
-      side: env.VITE_PROJECT_SIDE,
-      errorStack,
-      extraInfo: {
-        url: window.location.pathname,
-        userId: user?.id,
-      },
-    })
-    .catch(() => undefined);
-};
 
 function isSilentError(err: ICatchHandler): boolean {
   const silentError = err.config?.silentError;

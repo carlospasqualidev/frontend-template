@@ -4,9 +4,9 @@ import { ErrorBoundary } from 'react-error-boundary';
 
 import { ErrorFallback } from '@/components/global/errorFallback';
 import { Toaster } from '@/components/ui/sonner';
+import { reportError } from '@/lib/errorReporting';
 import { queryClient } from '@/lib/queryClient';
 import { router } from '@/routes';
-import { sendErrorMessage } from '@/services/api/errorHandlers';
 
 export function App() {
   return (
@@ -14,7 +14,7 @@ export function App() {
       // O `onError` reporta: a tela pode dizer que a equipe foi notificada.
       fallbackRender={(props) => <ErrorFallback {...props} reported />}
       onError={(error) => {
-        sendErrorMessage({ error });
+        reportError(error);
       }}
     >
       <QueryClientProvider client={queryClient}>

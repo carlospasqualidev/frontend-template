@@ -38,10 +38,8 @@ export default defineConfig({
       VITE_BUSINESS_TIME_ZONE: 'America/Sao_Paulo',
       VITE_PROJECT_ENVIRONMENT: 'Test',
       VITE_PROJECT_SIDE: 'Client',
-      // Vazio de propósito: o schema normaliza '' para `undefined`, então o
-      // reporte de erro externo fica desligado nos testes.
-      VITE_ERROR_LOG_URL: '',
-      // Vazias pelo mesmo motivo: o analytics fica inerte nos testes.
+      // Vazias de propósito: o schema normaliza '' para `undefined`, então o
+      // analytics (e o reporte de erro, que passa por ele) fica inerte nos testes.
       VITE_POSTHOG_API_KEY: '',
       VITE_POSTHOG_HOST: '',
     },

@@ -24,7 +24,7 @@ const envSchema = z.object({
       message:
         'Informe uma URL absoluta (http://...) ou um caminho same-origin iniciado por "/".',
     }),
-  /** Nome do projeto, usado em logs de erro. */
+  /** Nome do projeto (`app_name` no analytics). */
   VITE_PROJECT_NAME: z.string().min(1).default('Frontend'),
   /**
    * Fuso IANA do dia do negócio (`businessToday`). Opcional; o padrão é o do
@@ -51,11 +51,6 @@ const envSchema = z.object({
   VITE_PROJECT_ENVIRONMENT: z.string().optional(),
   /** Lado da aplicação (ex.: Client, Backoffice). */
   VITE_PROJECT_SIDE: z.string().optional(),
-  /** Endpoint opcional para reporte de erros em produção. */
-  VITE_ERROR_LOG_URL: z.preprocess(
-    (value) => (value === '' ? undefined : value),
-    z.url().optional()
-  ),
   /**
    * Chave pública do projeto PostHog. Ausente ou vazia: analytics inerte.
    * Só inicia em build de produção e com `VITE_POSTHOG_HOST` também definido.

@@ -123,7 +123,8 @@ describe('initAnalytics — inerte', () => {
 describe('initAnalytics — ativo', () => {
   it('chama init uma vez, com a configuração exata', async () => {
     stubActiveEnv();
-    const { initAnalytics, sanitizeUrls } = await loadPosthog();
+    const { initAnalytics, sanitizeUrls, stripExceptionMessages } =
+      await loadPosthog();
 
     initAnalytics();
     initAnalytics();
@@ -139,7 +140,7 @@ describe('initAnalytics — ativo', () => {
       mask_all_element_attributes: true,
       // `token` fica de fora: é a chave do projeto que o SDK grava no evento.
       property_denylist: ['password', 'authorization', 'cpf', 'cnpj', 'email'],
-      before_send: sanitizeUrls,
+      before_send: [sanitizeUrls, stripExceptionMessages],
       loaded: expect.any(Function),
     });
   });
@@ -381,5 +382,236 @@ describe('sanitizeUrls', () => {
     const { sanitizeUrls } = await loadPosthog();
 
     expect(sanitizeUrls(null)).toBeNull();
+  });
+});
+
+// O formato é o que o posthog-js 1.456.7 monta (conferido no SDK real em
+// `errorReportingPosthog.test.tsx`): um item por erro da cadeia de `cause`.
+describe('stripExceptionMessages', () => {
+  // Os frames que ficam são de scripts da origem do app (no jsdom, a da página).
+  const appScript = `${window.location.origin}/assets/index-abc.js`;
+  const frames = [
+    {
+      platform: 'web:javascript',
+      filename: appScript,
+      function: 'saveUser',
+      in_app: true,
+      lineno: 1,
+      colno: 2048,
+    },
+  ];
+
+  it('tira a mensagem de cada item de $exception_list e mantém nome, mecanismo e pilha', async () => {
+    const { stripExceptionMessages } = await loadPosthog();
+
+    const result = stripExceptionMessages(
+      captureResult({
+        event: '$exception',
+        properties: {
+          $exception_level: 'error',
+          $exception_list: [
+            {
+              type: 'Error',
+              value: 'Falha de Ana Souza ana@exemplo.com',
+              mechanism: { type: 'generic', handled: true, exception_id: 0 },
+              stacktrace: { type: 'raw', frames },
+            },
+            {
+              type: 'AxiosError',
+              value: 'Bearer token-secreto',
+              mechanism: { type: 'chained', source: 'cause', parent_id: 0 },
+              stacktrace: { type: 'raw', frames },
+            },
+          ],
+        },
+      })
+    );
+
+    expect(result?.properties).toEqual({
+      $exception_level: 'error',
+      $exception_list: [
+        {
+          type: 'Error',
+          value: '',
+          mechanism: { type: 'generic', handled: true, exception_id: 0 },
+          stacktrace: { type: 'raw', frames },
+        },
+        {
+          type: 'AxiosError',
+          value: '',
+          mechanism: { type: 'chained', source: 'cause', parent_id: 0 },
+          stacktrace: { type: 'raw', frames },
+        },
+      ],
+    });
+  });
+
+  it('mantém só frames de script http(s) com linha e coluna, só com os campos da pilha e sem query, hash nem usuário na URL', async () => {
+    const { stripExceptionMessages } = await loadPosthog();
+
+    const result = stripExceptionMessages(
+      captureResult({
+        event: '$exception',
+        properties: {
+          $exception_list: [
+            {
+              type: 'Error',
+              value: 'falha',
+              stacktrace: {
+                type: 'raw',
+                frames: [
+                  {
+                    platform: 'web:javascript',
+                    filename:
+                      appScript.replace('://', '://ana@') +
+                      '?email=ana%40exemplo.com#Ana',
+                    function: 'saveUser',
+                    in_app: true,
+                    lineno: 1,
+                    colno: 2048,
+                    chunk_id: 'chunk-1',
+                    context_line: 'Ana Souza',
+                  },
+                  // Linha `at` vinda de uma mensagem multilinha.
+                  {
+                    platform: 'web:javascript',
+                    filename: 'ana@exemplo.com',
+                    function: 'Ana Souza',
+                    in_app: true,
+                    lineno: 1,
+                    colno: 1,
+                  },
+                  {
+                    platform: 'web:javascript',
+                    filename: `${window.location.origin}/perfil`,
+                    function: 'Ana Souza',
+                    in_app: true,
+                  },
+                  // URL citada na mensagem, de outra origem, com linha e coluna.
+                  {
+                    platform: 'web:javascript',
+                    filename: 'https://app.exemplo.com/checkout?email=ana',
+                    function: 'eval',
+                    in_app: false,
+                    lineno: 311,
+                    colno: 30,
+                  },
+                ],
+              },
+            },
+          ],
+        },
+      })
+    );
+
+    expect(result?.properties.$exception_list).toEqual([
+      {
+        type: 'Error',
+        value: '',
+        stacktrace: {
+          type: 'raw',
+          frames: [
+            {
+              platform: 'web:javascript',
+              filename: appScript,
+              function: 'saveUser',
+              in_app: true,
+              lineno: 1,
+              colno: 2048,
+              chunk_id: 'chunk-1',
+            },
+          ],
+        },
+      },
+    ]);
+  });
+
+  // Deploy com `base` numa CDN: os assets vêm de outra origem que a página.
+  it('com o base do build noutra origem (CDN), mantém os frames dela e descarta os de terceiros', async () => {
+    vi.stubEnv('BASE_URL', 'https://cdn.exemplo.com/app/');
+    const { stripExceptionMessages } = await loadPosthog();
+    const frame = (filename: string) => ({
+      platform: 'web:javascript',
+      filename,
+      function: 'saveUser',
+      in_app: true,
+      lineno: 1,
+      colno: 10,
+    });
+
+    const result = stripExceptionMessages(
+      captureResult({
+        event: '$exception',
+        properties: {
+          $exception_list: [
+            {
+              type: 'Error',
+              value: 'falha',
+              stacktrace: {
+                type: 'raw',
+                frames: [
+                  frame('https://cdn.exemplo.com/app/assets/index-abc.js?v=1'),
+                  frame(appScript),
+                  frame('https://terceiro.exemplo.net/widget.js'),
+                  frame('https://app.exemplo.com/checkout?email=ana'),
+                ],
+              },
+            },
+          ],
+        },
+      })
+    );
+
+    expect(result?.properties.$exception_list).toEqual([
+      {
+        type: 'Error',
+        value: '',
+        stacktrace: {
+          type: 'raw',
+          frames: [
+            frame('https://cdn.exemplo.com/app/assets/index-abc.js'),
+            frame(appScript),
+          ],
+        },
+      },
+    ]);
+  });
+
+  it('nome de erro que não é identificador (ex.: nome de pessoa num objeto de causa) vira Error', async () => {
+    const { stripExceptionMessages } = await loadPosthog();
+
+    const result = stripExceptionMessages(
+      captureResult({
+        event: '$exception',
+        properties: {
+          $exception_list: [
+            { type: 'PaymentDeclined', value: 'x' },
+            { type: 'Ana Souza', value: 'x' },
+            { type: 'ana@exemplo.com', value: 'x' },
+          ],
+        },
+      })
+    );
+
+    expect(result?.properties.$exception_list).toEqual([
+      { type: 'PaymentDeclined', value: '' },
+      { type: 'Error', value: '' },
+      { type: 'Error', value: '' },
+    ]);
+  });
+
+  it('evento sem $exception_list passa intacto', async () => {
+    const { stripExceptionMessages } = await loadPosthog();
+    const event = captureResult({
+      properties: { $current_url: 'https://app.exemplo.com/users' },
+    });
+
+    expect(stripExceptionMessages(event)).toEqual(event);
+  });
+
+  it('evento descartado (null) continua descartado', async () => {
+    const { stripExceptionMessages } = await loadPosthog();
+
+    expect(stripExceptionMessages(null)).toBeNull();
   });
 });

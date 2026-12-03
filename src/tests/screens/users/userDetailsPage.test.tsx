@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { useBreadcrumbExtra } from '@/hooks/useBreadcrumbExtra';
 import { useSessionStore } from '@/hooks/useSessionStore';
+import { reportError } from '@/lib/errorReporting';
 import { UserDetailsPage } from '@/screens/users/details';
 import { UNEXPECTED_USER_ERROR_MESSAGE } from '@/screens/users/utils/userMutations';
 import { fetchEntityAuditLogs } from '@/services/audit/auditApi';
@@ -37,6 +38,8 @@ import type { IUser } from '@/types/user/types';
 vi.mock('sonner', () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
 }));
+
+vi.mock('@/lib/errorReporting', () => ({ reportError: vi.fn() }));
 
 // A trilha é do `Layout`; aqui só o que a tela entrega a ela.
 vi.mock('@/hooks/useBreadcrumbExtra', async (importOriginal) => {
@@ -244,6 +247,7 @@ beforeEach(() => {
   vi.mocked(deleteUser).mockReset();
   vi.mocked(toast.error).mockClear();
   vi.mocked(toast.success).mockClear();
+  vi.mocked(reportError).mockClear();
 });
 
 afterEach(() => {
@@ -421,11 +425,12 @@ describe('UserDetailsPage — edição', () => {
   it('na falha que não é HTTP, adota o usuário relido e deixa a troca de cargos pendente', async () => {
     const user = userEvent.setup();
     const saved = { ...CAMILA, name: 'Camila Souza' };
+    const contractError = new Error('Resposta fora do contrato.');
     vi.mocked(fetchUser)
       .mockResolvedValueOnce({ user: CAMILA })
       .mockResolvedValue({ user: saved });
     vi.mocked(updateUser)
-      .mockRejectedValueOnce(new Error('Resposta fora do contrato.'))
+      .mockRejectedValueOnce(contractError)
       .mockResolvedValue({
         message: 'Usuário atualizado.',
         user: { ...saved, phone: '(48) 99999-9999' },
@@ -447,6 +452,8 @@ describe('UserDetailsPage — edição', () => {
     expect(toast.error).toHaveBeenCalledWith(UNEXPECTED_USER_ERROR_MESSAGE, {
       id: 'errorToastId',
     });
+    expect(reportError).toHaveBeenCalledTimes(1);
+    expect(reportError).toHaveBeenCalledWith(contractError);
     expect(setUserRoles).not.toHaveBeenCalled();
 
     // A troca de cargos não foi gravada: continua pendente. "Descartar"

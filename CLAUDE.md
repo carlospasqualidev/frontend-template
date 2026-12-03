@@ -131,7 +131,7 @@ Regras de JSX e Tailwind: reuse abstrações globais, não empilhe wrappers de l
 - **Nunca** exponha stack trace ou detalhes técnicos ao usuário final — use toast/mensagens amigáveis em pt-BR.
 - Os interceptors do `api` ([`src/services/api`](src/services/api)) já exibem toasts de erro. Não duplique no chamador a menos que o caso exija tratamento específico.
 - Sem `catch` vazio que engole erro.
-- **Erros de render e de carregamento de uma tela** são capturados pelo roteador, não por `try/catch`: a tela de erro do projeto ([`ErrorFallback`](src/components/global/errorFallback/index.tsx), pelo adaptador [`RouteErrorFallback`](src/components/global/errorFallback/routeErrorFallback.tsx), com report via `sendErrorMessage`) aparece no lugar do conteúdo nas telas do layout protegido e em tela cheia nas rotas públicas (ver **Tela de erro por rota** em [`docs/conventions/routes-and-screens.md`](docs/conventions/routes-and-screens.md)). O `ErrorBoundary` do [`App.tsx`](src/App.tsx) continua como última linha, para o que falha fora do roteador. Não embrulhe render em `try/catch` esperando pegar erro de componente.
+- **Erros de render e de carregamento de uma tela** são capturados pelo roteador, não por `try/catch`: a tela de erro do projeto ([`ErrorFallback`](src/components/global/errorFallback/index.tsx), pelo adaptador [`RouteErrorFallback`](src/components/global/errorFallback/routeErrorFallback.tsx), com report via `reportError`, de [`src/lib/errorReporting.ts`](src/lib/errorReporting.ts), que manda a exceção ao PostHog) aparece no lugar do conteúdo nas telas do layout protegido e em tela cheia nas rotas públicas (ver **Tela de erro por rota** em [`docs/conventions/routes-and-screens.md`](docs/conventions/routes-and-screens.md)). O `ErrorBoundary` do [`App.tsx`](src/App.tsx) continua como última linha, para o que falha fora do roteador. Não embrulhe render em `try/catch` esperando pegar erro de componente.
 
 ## Segurança
 
@@ -147,7 +147,7 @@ Regras de JSX e Tailwind: reuse abstrações globais, não empilhe wrappers de l
 
 ### LGPD e dados pessoais (PII)
 
-PII (identificadores pessoais como nome completo e CPF, contato, credenciais e sessão, financeiro e dados sensíveis) é **proibido logar** em qualquer canal: console, Sentry/breadcrumb, analytics, query string da URL, body de erro exibido ao usuário, payload de toast. Nenhuma PII na URL: no caminho, só ID opaco; na query, a única PII admitida é o termo de busca (`search`), e nenhum outro dado pessoal vai como filtro nomeado. O reporte de erro (`sendErrorMessage`) leva do usuário só o `userId` e, do endereço, só o `pathname` — nunca nome, e-mail, o objeto `user` inteiro, a query nem o hash. Dado de mock e de Storybook é fictício — detalhe em `docs/claude/erros-e-seguranca.md`.
+PII (identificadores pessoais como nome completo e CPF, contato, credenciais e sessão, financeiro e dados sensíveis) é **proibido logar** em qualquer canal: console, Sentry/breadcrumb, analytics, query string da URL, body de erro exibido ao usuário, payload de toast. Nenhuma PII na URL: no caminho, só ID opaco; na query, a única PII admitida é o termo de busca (`search`), e nenhum outro dado pessoal vai como filtro nomeado. O reporte de erro (`reportError`, exceção no PostHog) leva do usuário só o id (o `distinct_id` do `identify`), do endereço só origem e caminho, e do erro só o nome e a pilha — nunca nome, e-mail, o objeto `user` inteiro, a mensagem do erro, a query nem o hash. Dado de mock e de Storybook é fictício — detalhe em `docs/claude/erros-e-seguranca.md`.
 
 ## Performance
 

@@ -49,7 +49,6 @@ export default defineConfig({
       VITE_PROJECT_ENVIRONMENT: POSTHOG_E2E_ENVIRONMENT,
       VITE_POSTHOG_API_KEY: POSTHOG_E2E_KEY,
       VITE_POSTHOG_HOST: POSTHOG_E2E_HOST,
-      VITE_ERROR_LOG_URL: '',
     },
     url: POSTHOG_E2E_BASE_URL,
     reuseExistingServer: false,

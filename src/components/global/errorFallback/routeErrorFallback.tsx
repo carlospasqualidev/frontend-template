@@ -6,7 +6,7 @@ import {
   ErrorFallback,
   type ErrorFallbackVariant,
 } from '@/components/global/errorFallback';
-import { sendErrorMessage } from '@/services/api/errorHandlers';
+import { reportError } from '@/lib/errorReporting';
 
 export interface IRouteErrorFallbackProps extends ErrorComponentProps {
   variant?: ErrorFallbackVariant;
@@ -15,7 +15,7 @@ export interface IRouteErrorFallbackProps extends ErrorComponentProps {
 /**
  * O `errorComponent` do TanStack Router (`error`, `reset`) sobre o
  * `ErrorFallback` global: a mesma tela de erro, com o erro reportado por
- * `sendErrorMessage` (do usuário, só o `userId`).
+ * `reportError` (uma vez por erro; da pessoa, só o id).
  *
  * "Tentar novamente" libera as queries que tenham lançado o erro para a tela
  * (`useQueryErrorResetBoundary`, para as que usarem `throwOnError`), refaz o
@@ -33,7 +33,7 @@ export function RouteErrorFallback({
   const queryErrorResetBoundary = useQueryErrorResetBoundary();
 
   useEffect(() => {
-    void sendErrorMessage({ error });
+    reportError(error);
   }, [error]);
 
   async function retry() {

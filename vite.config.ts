@@ -16,8 +16,8 @@ export default defineConfig({
   build: {
     // Sourcemap oculto: o arquivo .map fica no dist mas não é referenciado pelo
     // bundle minificado, então o navegador não baixa em produção. Permite que
-    // logs/reports (VITE_ERROR_LOG_URL) e ferramentas de monitoramento mapeiem
-    // o stack trace de volta ao código original sem expor publicamente.
+    // o error tracking (PostHog) e ferramentas de monitoramento mapeiem o
+    // stack trace de volta ao código original sem expor publicamente.
     sourcemap: 'hidden',
     rolldownOptions: {
       output: {

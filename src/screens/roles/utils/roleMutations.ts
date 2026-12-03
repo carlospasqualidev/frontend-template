@@ -7,7 +7,8 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 import { toast } from 'sonner';
 
-import { catchHandler, sendErrorMessage } from '@/services/api/errorHandlers';
+import { reportError } from '@/lib/errorReporting';
+import { catchHandler } from '@/services/api/errorHandlers';
 import { roleKeys } from '@/services/roles/queryKeys';
 import {
   copyRole,
@@ -84,7 +85,7 @@ export function handleRoleMutationError(
   if (isAxiosError(error)) return;
 
   console.error('Falha inesperada numa ação de cargo.', error);
-  void sendErrorMessage({ error });
+  reportError(error);
   toast.error(UNEXPECTED_ROLE_ERROR_MESSAGE, { id: 'errorToastId' });
   void queryClient.invalidateQueries({ queryKey: roleKeys.all });
 }

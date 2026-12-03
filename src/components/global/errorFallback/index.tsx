@@ -26,7 +26,7 @@ export interface IErrorFallbackProps extends Partial<FallbackProps> {
    */
   onRetry?: () => unknown;
   /**
-   * Quem desenha a tela reportou o erro (`sendErrorMessage`): só então o título
+   * Quem desenha a tela reportou o erro (`reportError`): só então o título
    * diz que a equipe foi notificada. Marque só onde o reporte acontece de fato
    * (o `RouteErrorFallback`, o `ErrorBoundary` do `App.tsx`). O erro de query
    * tratado na tela (`onRetry={refetch}`) não é reportado, e o título fica

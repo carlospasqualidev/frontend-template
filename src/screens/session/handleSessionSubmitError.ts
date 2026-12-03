@@ -1,7 +1,7 @@
 import { isAxiosError } from 'axios';
 import { toast } from 'sonner';
 
-import { sendErrorMessage } from '@/services/api/errorHandlers';
+import { reportError } from '@/lib/errorReporting';
 
 export const UNEXPECTED_SESSION_ERROR_MESSAGE =
   'Não foi possível concluir agora. Tente novamente em instantes.';
@@ -23,6 +23,6 @@ export function handleSessionSubmitError(error: unknown): void {
   }
 
   console.error('Falha inesperada no envio da sessão.', error);
-  void sendErrorMessage({ error });
+  reportError(error);
   toast.error(UNEXPECTED_SESSION_ERROR_MESSAGE, { id: 'errorToastId' });
 }

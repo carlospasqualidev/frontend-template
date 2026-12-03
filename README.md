@@ -78,10 +78,9 @@ Ao adicionar uma env, declare-a no schema **e** em [`.env.example`](.env.example
 | Variável                   | Obrigatória | Descrição                                                |
 | -------------------------- | ----------- | -------------------------------------------------------- |
 | `VITE_API_URL`             | sim         | URL base da API                                          |
-| `VITE_PROJECT_NAME`        | não         | Nome do projeto (logs de erro)                           |
+| `VITE_PROJECT_NAME`        | não         | Nome do projeto (`app_name` no analytics)                |
 | `VITE_PROJECT_ENVIRONMENT` | não         | Ambiente lógico (ex.: Sandbox/Production)                |
 | `VITE_PROJECT_SIDE`        | não         | Lado da app (ex.: Client/Backoffice)                     |
-| `VITE_ERROR_LOG_URL`       | não         | Endpoint de reporte de erros (só em PROD)                |
 | `VITE_BUSINESS_TIME_ZONE`  | não         | Fuso IANA do dia do negócio (padrão `America/Sao_Paulo`) |
 
 ## Modo híbrido

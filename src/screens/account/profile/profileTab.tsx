@@ -12,6 +12,7 @@ import { NumberField } from '@/components/global/form/numberField';
 import { PageActions } from '@/components/global/layout/pageActions';
 import { useSessionStore } from '@/hooks/useSessionStore';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
+import { reportError } from '@/lib/errorReporting';
 import { useZodForm } from '@/lib/forms/useZodForm';
 import {
   changedProfileFields,
@@ -31,7 +32,7 @@ import {
   type UpdateProfileBody,
 } from '@/services/account/accountApi';
 import { accountKeys } from '@/services/account/queryKeys';
-import { catchHandler, sendErrorMessage } from '@/services/api/errorHandlers';
+import { catchHandler } from '@/services/api/errorHandlers';
 import { roleKeys } from '@/services/roles/queryKeys';
 import { userKeys } from '@/services/users/queryKeys';
 
@@ -136,7 +137,7 @@ function ProfileForm({ profile }: { profile: AccountProfile }) {
     // do perfil, de onde o formulário passa a partir.
     if (!isAxiosError(error)) {
       console.error('Falha inesperada ao salvar o perfil.', error);
-      void sendErrorMessage({ error });
+      reportError(error);
       toast.error(UNEXPECTED_ERROR_MESSAGE, { id: 'errorToastId' });
       void queryClient.invalidateQueries({ queryKey: accountKeys.profile });
       return;

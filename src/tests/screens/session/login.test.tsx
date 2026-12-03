@@ -9,7 +9,6 @@ import { ThemeProvider } from '@/hooks/useThemeProvider';
 import { analyticsClient, captureAnalyticsEvent } from '@/lib/posthog';
 import { LoginScreen } from '@/screens/session/login';
 import { axiosApi } from '@/services/api/api';
-import { sendErrorMessage } from '@/services/api/errorHandlers';
 import { respondWith } from '@/tests/helpers/axiosAdapter';
 import { MOCK_GLOBAL_PROPERTIES } from '@/tests/helpers/posthogMock';
 
@@ -29,11 +28,6 @@ vi.mock('@tanstack/react-router', async () => {
     useNavigate: () => navigate,
   };
 });
-
-vi.mock('@/services/api/errorHandlers', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/services/api/errorHandlers')>()),
-  sendErrorMessage: vi.fn(),
-}));
 
 vi.mock('sonner', () => ({
   toast: { success: vi.fn(), error: vi.fn() },
@@ -172,7 +166,7 @@ describe('LoginScreen', () => {
 
     expect(toast.error).toHaveBeenCalledTimes(1);
     expect(unhandledRejection).not.toHaveBeenCalled();
-    expect(sendErrorMessage).not.toHaveBeenCalled();
+    expect(analyticsClient.captureException).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();
     expect(useSessionStore.getState().user).toBeNull();
   });
@@ -195,9 +189,10 @@ describe('LoginScreen', () => {
     );
     await flushMacrotask();
 
-    expect(sendErrorMessage).toHaveBeenCalledWith({
-      error: expect.any(ZodError),
-    });
+    expect(analyticsClient.captureException).toHaveBeenCalledTimes(1);
+    expect(analyticsClient.captureException).toHaveBeenCalledWith(
+      expect.any(ZodError)
+    );
     expect(consoleError).toHaveBeenCalled();
     expect(unhandledRejection).not.toHaveBeenCalled();
     expect(navigate).not.toHaveBeenCalled();

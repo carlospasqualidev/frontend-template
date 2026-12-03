@@ -6,7 +6,8 @@ import {
 } from '@tanstack/react-query';
 import { toast } from 'sonner';
 
-import { catchHandler, sendErrorMessage } from '@/services/api/errorHandlers';
+import { reportError } from '@/lib/errorReporting';
+import { catchHandler } from '@/services/api/errorHandlers';
 import { roleKeys } from '@/services/roles/queryKeys';
 import { userKeys } from '@/services/users/queryKeys';
 import { type CompanyUser } from '@/services/users/types';
@@ -80,7 +81,7 @@ export function handleUserMutationError(
   if (isAxiosError(error)) return;
 
   console.error('Falha inesperada numa ação de usuário.', error);
-  void sendErrorMessage({ error });
+  reportError(error);
   toast.error(UNEXPECTED_USER_ERROR_MESSAGE, { id: 'errorToastId' });
   void queryClient.invalidateQueries({ queryKey: userKeys.all });
 }

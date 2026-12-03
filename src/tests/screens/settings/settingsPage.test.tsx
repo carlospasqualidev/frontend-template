@@ -6,8 +6,8 @@ import { toast } from 'sonner';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ZodError } from 'zod';
 
+import { reportError } from '@/lib/errorReporting';
 import { SettingsPage } from '@/screens/settings';
-import { sendErrorMessage } from '@/services/api/errorHandlers';
 import {
   fetchSystemConfigs,
   updateSystemConfigs,
@@ -15,10 +15,7 @@ import {
 } from '@/services/systemConfigs/systemConfigsApi';
 import { renderRoutes } from '@/tests/helpers/renderRoutes';
 
-vi.mock('@/services/api/errorHandlers', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/services/api/errorHandlers')>()),
-  sendErrorMessage: vi.fn(),
-}));
+vi.mock('@/lib/errorReporting', () => ({ reportError: vi.fn() }));
 
 vi.mock('sonner', () => ({
   toast: Object.assign(vi.fn(), { success: vi.fn(), error: vi.fn() }),
@@ -92,7 +89,7 @@ beforeEach(() => {
   vi.mocked(updateSystemConfigs).mockReset();
   vi.mocked(toast.success).mockClear();
   vi.mocked(toast.error).mockClear();
-  vi.mocked(sendErrorMessage).mockClear();
+  vi.mocked(reportError).mockClear();
 });
 
 afterEach(() => {
@@ -451,7 +448,7 @@ describe('SettingsPage — recusa do servidor', () => {
 
     await waitFor(() => expect(updateSystemConfigs).toHaveBeenCalledTimes(1));
     expect(toast.error).not.toHaveBeenCalled();
-    expect(sendErrorMessage).not.toHaveBeenCalled();
+    expect(reportError).not.toHaveBeenCalled();
   });
 
   // Resposta 200 fora do contrato: o `.parse` do serviço recusa com um
@@ -478,7 +475,8 @@ describe('SettingsPage — recusa do servidor', () => {
       )
     );
     expect(toast.error).toHaveBeenCalledTimes(1);
-    expect(sendErrorMessage).toHaveBeenCalledWith({ error: parseError });
+    expect(reportError).toHaveBeenCalledTimes(1);
+    expect(reportError).toHaveBeenCalledWith(parseError);
     expect(consoleError).toHaveBeenCalledWith(expect.any(String), parseError);
     consoleError.mockRestore();
   });

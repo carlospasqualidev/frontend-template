@@ -15,6 +15,7 @@ import { PageActions } from '@/components/global/layout/pageActions';
 import { Switch } from '@/components/ui/switch';
 import { Typography } from '@/components/ui/typography';
 import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
+import { reportError } from '@/lib/errorReporting';
 import { useZodForm } from '@/lib/forms/useZodForm';
 import { SettingsSkeleton } from '@/screens/settings/settingsSkeleton';
 import {
@@ -22,7 +23,7 @@ import {
   type ModuleGroup,
 } from '@/screens/settings/utils/configModules';
 import { systemConfigKeys } from '@/screens/settings/utils/queryKeys';
-import { catchHandler, sendErrorMessage } from '@/services/api/errorHandlers';
+import { catchHandler } from '@/services/api/errorHandlers';
 import {
   fetchSystemConfigs,
   findSystemConfigIssues,
@@ -151,7 +152,7 @@ function SettingsForm({ configs }: { configs: SystemConfig[] }) {
     onError: (error, items) => {
       if (!isAxiosError(error)) {
         console.error('Falha inesperada na gravação das configurações.', error);
-        void sendErrorMessage({ error });
+        reportError(error);
         toast.error(UNEXPECTED_SAVE_ERROR_MESSAGE, { id: 'errorToastId' });
         void reloadFromServer();
         return;

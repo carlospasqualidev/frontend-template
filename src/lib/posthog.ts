@@ -81,6 +81,137 @@ export function sanitizeUrls(
   };
 }
 
+/**
+ * Do que o SDK monta em cada item de `$exception_list` fica só o nome do erro
+ * (`type`), o `mechanism` e a pilha estruturada (`stacktrace.frames`). A
+ * mensagem (`value`) pode trazer nome, e-mail ou conteúdo de formulário (LGPD):
+ * sai vazia, mas o campo fica, para a ingestão que o exige.
+ */
+const EXCEPTION_ITEM_KEYS = new Set<string>([
+  'type',
+  'value',
+  'mechanism',
+  'stacktrace',
+]);
+
+const FRAME_KEYS = new Set<string>([
+  'platform',
+  'filename',
+  'function',
+  'lineno',
+  'colno',
+  'in_app',
+  'chunk_id',
+]);
+
+// Nome de classe de erro (`TypeError`, `ZodError`). Outro texto (o `name` de
+// um objeto comum de `cause`, por exemplo) pode ser dado pessoal.
+const ERROR_TYPE_PATTERN = /^[A-Za-z_$][\w$]*$/;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+/**
+ * Origens de onde vêm os scripts do app: a da página e a do `base` do build
+ * (`BASE_URL`, que aponta para a CDN quando os assets são servidos de fora).
+ */
+function appScriptOrigins(): Set<string> {
+  return new Set([
+    window.location.origin,
+    new URL(import.meta.env.BASE_URL, window.location.href).origin,
+  ]);
+}
+
+/** URL de script `http(s)` do app, só com origem e caminho (sem usuário, query nem hash). */
+function scriptUrl(filename: unknown): string | undefined {
+  if (typeof filename !== 'string' || !URL.canParse(filename)) return;
+
+  const url = new URL(filename);
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') return;
+  if (!appScriptOrigins().has(url.origin)) return;
+  return `${url.origin}${url.pathname}`;
+}
+
+/**
+ * Frame de um script do app: URL `http(s)` das origens do app (página e
+ * `BASE_URL`), com linha e coluna. O parser do SDK lê o `stack`, que começa pela mensagem: uma linha
+ * `at ...` dentro dela (mensagem multilinha) ou uma URL citada nela viraria
+ * um frame com o que a pessoa escreveu (no Chrome, a URL da mensagem chegou a
+ * ocupar o `filename` de um frame real).
+ */
+function sanitizeFrame(frame: unknown): Record<string, unknown> | undefined {
+  if (!isRecord(frame)) return;
+
+  const filename = scriptUrl(frame.filename);
+  if (
+    !filename ||
+    typeof frame.lineno !== 'number' ||
+    typeof frame.colno !== 'number'
+  ) {
+    return;
+  }
+
+  return {
+    ...Object.fromEntries(
+      Object.entries(frame).filter(([key]) => FRAME_KEYS.has(key))
+    ),
+    filename,
+  };
+}
+
+function sanitizeStacktrace(stacktrace: unknown): unknown {
+  if (!isRecord(stacktrace) || !Array.isArray(stacktrace.frames)) {
+    return stacktrace;
+  }
+
+  return {
+    ...stacktrace,
+    frames: stacktrace.frames.flatMap((frame) => sanitizeFrame(frame) ?? []),
+  };
+}
+
+function stripExceptionItem(item: unknown): unknown {
+  if (!isRecord(item)) return item;
+
+  const kept = Object.fromEntries(
+    Object.entries(item).filter(([key]) => EXCEPTION_ITEM_KEYS.has(key))
+  );
+  return {
+    ...kept,
+    type:
+      typeof item.type === 'string' && ERROR_TYPE_PATTERN.test(item.type)
+        ? item.type
+        : 'Error',
+    value: '',
+    ...('stacktrace' in item && {
+      stacktrace: sanitizeStacktrace(item.stacktrace),
+    }),
+  };
+}
+
+/**
+ * `before_send` do PostHog, depois do `sanitizeUrls`: em cada erro de
+ * `$exception_list` (o principal e a cadeia de `cause`), esvazia a mensagem,
+ * troca por `Error` o nome que não é de classe e deixa só os frames de script
+ * `http(s)`, tanto no `captureException` explícito quanto no automático
+ * (`capture_exceptions`).
+ */
+export function stripExceptionMessages(
+  event: CaptureResult | null
+): CaptureResult | null {
+  const exceptionList: unknown = event?.properties.$exception_list;
+  if (!event || !Array.isArray(exceptionList)) return event;
+
+  return {
+    ...event,
+    properties: {
+      ...event.properties,
+      $exception_list: exceptionList.map(stripExceptionItem),
+    },
+  };
+}
+
 /** Globais da plataforma, registradas no init e de novo depois de cada `reset()`. */
 export function buildGlobalProperties(): RegisteredGlobalProperties {
   return {
@@ -108,6 +239,9 @@ export function initAnalytics(): void {
   posthog.init(apiKey, {
     api_host: apiHost,
     capture_pageview: 'history_change',
+    // Só o erro não tratado (`window.onerror`) e a promessa rejeitada sem
+    // `catch`. O erro pego por um ErrorBoundary ou pelo roteador não chega
+    // aqui: quem o pega chama `reportError` (`@/lib/errorReporting`).
     capture_exceptions: true,
     person_profiles: 'identified_only',
     disable_session_recording: true,
@@ -118,7 +252,7 @@ export function initAnalytics(): void {
     // ingest recusa o evento. O `AnalyticsCapture` continua recusando `token`
     // vindo do chamador.
     property_denylist: FORBIDDEN_PROPERTY_KEYS.filter((key) => key !== 'token'),
-    before_send: sanitizeUrls,
+    before_send: [sanitizeUrls, stripExceptionMessages],
     // As globais entram antes do primeiro evento (o `$pageview` da carga).
     loaded: (instance) => instance.register(buildGlobalProperties()),
   });

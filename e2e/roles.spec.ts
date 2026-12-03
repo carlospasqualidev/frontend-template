@@ -479,7 +479,9 @@ test.describe('Cargos', () => {
         await expect(button).toHaveAttribute('aria-disabled', 'true');
         await button.hover();
         await expect(page.getByRole('tooltip')).toHaveText(reason);
-        await page.mouse.move(0, 0);
+        // Em passos: o tooltip do Radix só fecha no movimento seguinte ao que
+        // sai do gatilho, e um salto único não gera esse segundo movimento.
+        await page.mouse.move(0, 0, { steps: 10 });
         await expect(page.getByRole('tooltip')).toHaveCount(0);
       }
       await row.click();

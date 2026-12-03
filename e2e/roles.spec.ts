@@ -461,14 +461,27 @@ test.describe('Cargos', () => {
       await expect(page.getByText('Nenhum cargo encontrado.')).toBeVisible();
     });
 
-    test('o Administrador aparece só para leitura, sem ações', async ({
+    test('o Administrador aparece só para leitura, com Copiar e Excluir desabilitados e o motivo', async ({
       page,
     }) => {
       await page.goto(rolesUrl('Administrador'));
       const row = rowNamed(page, 'Administrador');
       await expect(row).toContainText('Sistema');
-      await expect(row.getByRole('button', { name: 'Copiar' })).toHaveCount(0);
-      await expect(row.getByRole('button', { name: 'Excluir' })).toHaveCount(0);
+      // As ações ficam na linha, desabilitadas (`aria-disabled`, focáveis), com
+      // o motivo no nome acessível ("rótulo: motivo") e no tooltip.
+      const reason = 'O cargo Administrador é do sistema.';
+      for (const action of ['Copiar', 'Excluir']) {
+        const button = row.getByRole('button', {
+          name: `${action}: ${reason}`,
+          exact: true,
+        });
+        await expect(button).toBeVisible();
+        await expect(button).toHaveAttribute('aria-disabled', 'true');
+        await button.hover();
+        await expect(page.getByRole('tooltip')).toHaveText(reason);
+        await page.mouse.move(0, 0);
+        await expect(page.getByRole('tooltip')).toHaveCount(0);
+      }
       await row.click();
 
       await expect(page).toHaveURL(/\/roles\/[0-9a-f-]+$/);

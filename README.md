@@ -40,24 +40,25 @@ aponta para ele): sem ele no ar, o login não entra. Ver [Modo híbrido](#modo-h
 
 ## Scripts
 
-| Script                     | Descrição                                                       |
-| -------------------------- | --------------------------------------------------------------- |
-| `pnpm run dev`             | Servidor de desenvolvimento                                     |
-| `pnpm run build`           | Typecheck + build de produção                                   |
-| `pnpm run preview`         | Pré-visualiza o build                                           |
-| `pnpm run lint`            | ESLint                                                          |
-| `pnpm run format`          | Prettier (escrita)                                              |
-| `pnpm run format:check`    | Prettier (só confere; entra no `check`)                         |
-| `pnpm run typecheck`       | Checagem de tipos (`tsc -b`)                                    |
-| `pnpm test`                | Executa a suíte de testes uma vez                               |
-| `pnpm run test:related`    | Só os testes afetados pelas mudanças não commitadas             |
-| `pnpm run test:watch`      | Testes em modo watch                                            |
-| `pnpm run check`           | Roda `lint + format:check + typecheck + test` em sequência      |
-| `pnpm run test:e2e`        | E2E contra o `../server-template` no ar (ver [E2E](#e2e))       |
-| `pnpm run test:layers`     | Empilhamento (z-index) contra o Storybook, sem backend          |
-| `pnpm run storybook`       | Storybook em modo dev (porta 6006)                              |
-| `pnpm run build-storybook` | Build estático do Storybook em `storybook-static/`              |
-| `pnpm run clean`           | Limpa `dist/` e caches (`node_modules/.tmp`, `.vite`, `.cache`) |
+| Script                      | Descrição                                                                              |
+| --------------------------- | -------------------------------------------------------------------------------------- |
+| `pnpm run dev`              | Servidor de desenvolvimento                                                            |
+| `pnpm run build`            | Typecheck + build de produção                                                          |
+| `pnpm run preview`          | Pré-visualiza o build                                                                  |
+| `pnpm run lint`             | ESLint                                                                                 |
+| `pnpm run format`           | Prettier (escrita)                                                                     |
+| `pnpm run format:check`     | Prettier (só confere; entra no `check`)                                                |
+| `pnpm run typecheck`        | Checagem de tipos (`tsc -b`)                                                           |
+| `pnpm test`                 | Executa a suíte de testes uma vez                                                      |
+| `pnpm run test:related`     | Só os testes afetados pelas mudanças não commitadas                                    |
+| `pnpm run test:watch`       | Testes em modo watch                                                                   |
+| `pnpm run check`            | Roda `lint + format:check + typecheck + test` em sequência                             |
+| `pnpm run test:e2e`         | E2E contra o `../server-template` no ar (ver [E2E](#e2e))                              |
+| `pnpm run test:e2e:posthog` | E2E do analytics contra o build de produção, sem backend (ver [Analytics](#analytics)) |
+| `pnpm run test:layers`      | Empilhamento (z-index) contra o Storybook, sem backend                                 |
+| `pnpm run storybook`        | Storybook em modo dev (porta 6006)                                                     |
+| `pnpm run build-storybook`  | Build estático do Storybook em `storybook-static/`                                     |
+| `pnpm run clean`            | Limpa `dist/` e caches (`node_modules/.tmp`, `.vite`, `.cache`)                        |
 
 ## Convenções de repositório
 
@@ -75,13 +76,141 @@ As variáveis são validadas na inicialização em [`src/lib/env.ts`](src/lib/en
 Se algo estiver ausente ou malformado, o app falha rápido com mensagem clara.
 Ao adicionar uma env, declare-a no schema **e** em [`.env.example`](.env.example).
 
-| Variável                   | Obrigatória | Descrição                                                |
-| -------------------------- | ----------- | -------------------------------------------------------- |
-| `VITE_API_URL`             | sim         | URL base da API                                          |
-| `VITE_PROJECT_NAME`        | não         | Nome do projeto (`app_name` no analytics)                |
-| `VITE_PROJECT_ENVIRONMENT` | não         | Ambiente lógico (ex.: Sandbox/Production)                |
-| `VITE_PROJECT_SIDE`        | não         | Lado da app (ex.: Client/Backoffice)                     |
-| `VITE_BUSINESS_TIME_ZONE`  | não         | Fuso IANA do dia do negócio (padrão `America/Sao_Paulo`) |
+| Variável                   | Obrigatória | Descrição                                                                                                                      |
+| -------------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `VITE_API_URL`             | sim         | URL base da API                                                                                                                |
+| `VITE_PROJECT_NAME`        | não         | Nome do projeto (`app_name` no analytics)                                                                                      |
+| `VITE_PROJECT_ENVIRONMENT` | não         | Ambiente lógico (ex.: Sandbox/Production)                                                                                      |
+| `VITE_PROJECT_SIDE`        | não         | Lado da app (ex.: Client/Backoffice)                                                                                           |
+| `VITE_BUSINESS_TIME_ZONE`  | não         | Fuso IANA do dia do negócio (padrão `America/Sao_Paulo`)                                                                       |
+| `VITE_POSTHOG_API_KEY`     | não         | Chave pública do projeto PostHog; vazia, o analytics fica desligado (ver [Analytics](#analytics))                              |
+| `VITE_POSTHOG_HOST`        | não         | URL da API do PostHog (ex.: `https://eu.i.posthog.com`); vazia, o analytics fica desligado; valor que não é URL derruba o boot |
+
+## Analytics
+
+O template envia eventos de produto, navegação e erros ao [PostHog](https://posthog.com).
+Tudo vive em [`src/lib/`](src/lib): `posthog.ts` (SDK e guardas), `analytics.ts`
+(vocabulário de eventos), `analyticsUser.ts` (identidade e eventos de usuário) e
+`errorReporting.ts` (erros).
+
+### Ligar
+
+Preencha `VITE_POSTHOG_API_KEY` (a chave pública do projeto) e `VITE_POSTHOG_HOST`
+no `.env`. Sem a chave, com a chave e sem o host, ou fora do build de produção, o
+SDK não inicia, nenhuma requisição sai e o app sobe normal: é o esperado, não um
+defeito.
+
+Para ver o primeiro evento, com as duas variáveis preenchidas, rode
+`pnpm run build` e `pnpm run preview`. O `pnpm run dev` nunca captura, e as
+variáveis `VITE_*` entram no build, então mudou o valor, gere o build de novo.
+
+### O que já vem pronto
+
+Propriedades presentes nos eventos, e quem preenche cada uma:
+
+| Propriedade       | Quem preenche                                                          |
+| ----------------- | ---------------------------------------------------------------------- |
+| `app_environment` | `initAnalytics`, de `VITE_PROJECT_ENVIRONMENT` (omitida se vazia)      |
+| `app_platform`    | `initAnalytics`, sempre `web`                                          |
+| `app_name`        | `initAnalytics`, de `VITE_PROJECT_NAME` (padrão `Frontend`)            |
+| `app_version`     | `initAnalytics`, do `version` do `package.json`                        |
+| `is_internal`     | `identifyAnalyticsUser`, ao entrar a sessão                            |
+| `company_id`      | `identifyAnalyticsUser`, só quando o usuário tem `companyId` não vazio |
+
+O `resetAnalyticsUser` roda no logout (`setUser(null)`): apaga `is_internal` e
+`company_id` e registra de novo só as quatro do `initAnalytics`.
+
+O `captureAnalyticsEvent` não preenche nada: quem chama passa todas as
+propriedades. O `captureUserEvent(event, user)` monta as seis a partir do usuário.
+
+**Identificação.** O `distinct_id` é o `user.id`, sem nome nem e-mail, e só quem se
+identificou ganha perfil. Eventos que o front emite:
+
+- `user_signed_in`: no login.
+- `user_registered`: só no cadastro (o cadastro não emite `user_signed_in`).
+- `user_signed_out`: só na aba que originou a saída; a outra aba apenas faz o reset.
+
+O vocabulário também tem `job_executed`, mas o front não o emite.
+
+**Navegação.**
+
+- `$pageview` a cada troca de rota, só com origem e caminho: sem query e sem hash,
+  inclusive no referrer e na URL de entrada. O que a pessoa digita na busca da URL
+  não chega ao PostHog.
+- Autocapture ligado, com texto e atributos dos elementos mascarados (sobram a tag
+  e a posição).
+- Gravação de sessão desligada. Não a ligue sem decidir antes o consentimento.
+- `$pageleave` é automático do SDK e não faz parte da lista. A regra "nenhum evento
+  fora da lista" vale para nomes sem `$`.
+
+### Adicionar um evento
+
+1. Crie a constante em `ANALYTICS_EVENTS`, em
+   [`src/lib/analytics.ts`](src/lib/analytics.ts): nome em `snake_case`, sem `$`. Ela
+   entra sozinha no tipo `AnalyticsEventName`.
+2. Emita com `captureUserEvent(ANALYTICS_EVENTS.MEU_EVENTO, user)`.
+
+```ts
+captureUserEvent(ANALYTICS_EVENTS.USER_SIGNED_IN, user);
+```
+
+O `analytics.ts` é copiado literalmente nos três templates (server, web e mobile):
+mudar um nome é mudar o contrato dos três.
+
+Hoje o evento não aceita propriedade própria: só as seis globais.
+
+Chamar o SDK direto (`analyticsClient.capture` ou `posthog.capture`) perde a
+checagem de tipo do nome e das chaves proibidas e o preenchimento das globais por
+evento. Seguem valendo a lista de propriedades bloqueadas do SDK, o filtro de URL
+(`before_send`) e as globais já registradas, mas o `analyticsClient` ainda é
+inerte e o `posthog` direto não passa pela guarda.
+
+### O que não fazer
+
+Nunca mande `password`, `token`, `authorization`, `cpf`, `cnpj` nem `email` como
+propriedade; o tipo recusa as seis. E-mail nunca é identificador.
+
+Uma ressalva sobre `token`: o SDK exclui as outras cinco chaves por uma lista de
+bloqueio própria (`property_denylist`), mas deixa `token` de fora, porque nas
+propriedades de um evento `token` é a chave pública do projeto, gravada pelo
+próprio SDK, e bloqueá-la faz o PostHog recusar tudo (401). Quem impede `token` do
+chamador é o tipo.
+
+### Filtro de tráfego interno
+
+`is_internal` é `true` quando o e-mail do usuário termina em
+`@adasoftwarehouse.com` (sem diferenciar maiúsculas; `.com.br` dá `false`). Isso só
+marca o evento: a segunda camada é configuração no projeto PostHog, não código. Nos
+relatórios, exclua os eventos com `is_internal = true` (veja a documentação do
+PostHog para o passo a passo da versão que você usa).
+
+### Erros
+
+O reporte de erros passa pelo mesmo SDK, por `reportError`
+([`src/lib/errorReporting.ts`](src/lib/errorReporting.ts)), e só depende das duas
+variáveis acima. O canal antigo (`VITE_ERROR_LOG_URL` e o `sendErrorMessage`) foi
+removido: em projeto antigo, apague `VITE_ERROR_LOG_URL` do `.env`, ela não é mais
+lida.
+
+- Sai só `$exception`, com `type`, `mechanism` e os frames da pilha; `value` vai
+  sempre vazio e, com sessão, o `distinct_id` é o id do usuário.
+- Só entram frames de scripts do app (a origem da página e a do `BASE_URL`). Com os
+  assets numa CDN fora do `BASE_URL`, o erro chega sem pilha.
+- Erro tratado é reportado uma vez, não duas.
+
+Convenções do front: [`docs/conventions/http-and-state.md`](docs/conventions/http-and-state.md).
+
+### Testes
+
+`pnpm run test:e2e:posthog` roda contra o build de produção, com chave e host
+fictícios (`.test`), na porta 4174 (`POSTHOG_E2E_PORT`) e com a API simulada: não
+precisa de server nem de projeto PostHog real. É separado do `pnpm run test:e2e`.
+
+### Pontos em aberto
+
+- O fallback de erro diz "nossa equipe foi notificada" mesmo com o SDK inerte.
+- `VITE_PROJECT_SIDE` está no schema, mas nenhum código a lê.
+- "Tentar novamente", com a tela ainda quebrada, gera 2 erros por clique.
 
 ## Modo híbrido
 
@@ -279,8 +408,9 @@ pnpm run test:watch   # modo watch
 
 ### E2E
 
-Playwright, com os specs em [`e2e/`](e2e), numa suíte só: `pnpm run test:e2e`,
-contra o `../server-template` real. Cobre login e login recusado, sessão ao
+Playwright, com os specs em [`e2e/`](e2e): `pnpm run test:e2e`, contra o
+`../server-template` real (o analytics tem suíte própria, `pnpm run test:e2e:posthog`,
+ver [Analytics](#analytics)). Cobre login e login recusado, sessão ao
 recarregar (cookie HTTP-only) e logout, menu por permissão, tempo de
 inatividade vindo da configuração da empresa, configurações (gravação em lote,
 campo marcado quando o server recusa o valor, recusa da regra entre os prazos) e

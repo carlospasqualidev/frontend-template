@@ -77,6 +77,41 @@ export async function signInThroughApi(
   }
 }
 
+/** O usuário da sessão, só os campos que os specs conferem. */
+export interface SessionUser {
+  id: string;
+  companyId?: string;
+  permissions: string[];
+}
+
+/**
+ * O usuário que o app guarda na sessão (`useSessionStore`), lido do mesmo
+ * módulo que o Vite de desenvolvimento entrega ao app (o `globalSetup` confere
+ * que o servidor dos e2e é esse Vite). Só leitura: o teste não muda a store.
+ */
+export async function readSessionUserInMemory(
+  page: Page
+): Promise<SessionUser | null> {
+  return page.evaluate(async () => {
+    const storeModulePath = '/src/hooks/useSessionStore.ts';
+    const { useSessionStore } = (await import(
+      /* @vite-ignore */ storeModulePath
+    )) as {
+      useSessionStore: {
+        getState: () => { user: SessionUser | null };
+      };
+    };
+    const { user } = useSessionStore.getState();
+    return user
+      ? {
+          id: user.id,
+          companyId: user.companyId,
+          permissions: user.permissions,
+        }
+      : null;
+  });
+}
+
 /** Põe no navegador a sessão aberta por `signInThroughApi`. */
 export async function openSession(
   page: Page,

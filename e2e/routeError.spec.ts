@@ -115,3 +115,36 @@ test.describe('Tela de erro por rota: rotas públicas', () => {
     await expect(page.getByText(RECOVERED_TEXT)).toBeVisible();
   });
 });
+
+// Fora do roteador: o `Toaster` do `App.tsx` (seu módulo só é importado ali)
+// lança no render, e o `ErrorBoundary` do app desenha a tela de erro cheia, no
+// lugar do app inteiro.
+test.describe('Tela de erro do app (ErrorBoundary)', () => {
+  test.use({ storageState: ADMIN_STORAGE_STATE });
+
+  test('EB1 - o erro fora do roteador mostra a tela de erro cheia, e "Tentar novamente" volta ao app', async ({
+    page,
+  }) => {
+    await breakScreen(page, '/src/components/ui/sonner.tsx', 'Toaster');
+    await page.goto('/users');
+
+    await expect(
+      page.getByRole('heading', { name: ERROR_HEADING })
+    ).toBeVisible();
+    await expect(
+      page.getByText('Atualize a página para tentar restabelecer a sessão')
+    ).toBeVisible();
+    expect(await sidebar(page).count()).toBe(0);
+
+    await recoverScreen(page);
+    await page.getByRole('button', { name: 'Tentar novamente' }).click();
+
+    await expect(
+      sidebar(page).getByRole('link', { name: 'Início' })
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/users$/);
+    await expect(
+      page.getByRole('heading', { name: ERROR_HEADING })
+    ).toHaveCount(0);
+  });
+});

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, type FocusEvent } from 'react';
 import { useBlocker, type ShouldBlockFn } from '@tanstack/react-router';
 import { create } from 'zustand';
 
@@ -80,12 +80,86 @@ function focusBeforeTabPress(focused: HTMLElement): HTMLElement | null {
     : null;
 }
 
+// Pelo teclado, a pessoa chega à lista de abas (Shift+Tab) e troca de aba com
+// as setas (a aba ativa no foco, sem Enter nem Espaço): o mousedown não existe
+// e, quando a troca é pedida, o foco já saiu do campo. O `UrlTabs` registra, ao
+// entrar o foco na lista, de onde ele veio, e vale enquanto o foco ficar dentro
+// dela. Só vale o que veio de dentro do `Tabs` (o painel ou um campo dele): de
+// fora (o cabeçalho, as `PageActions`) não há campo a devolver, e o foco volta
+// à aba. De dentro do painel, o Shift+Tab para antes no próprio painel
+// (focável), então o "de onde veio" é o último elemento que teve o foco dentro
+// do painel.
+interface ITabListEntry {
+  list: HTMLElement;
+  previous: HTMLElement;
+}
+
+let tabListEntry: ITabListEntry | null = null;
+let lastFocusInTabPanel: HTMLElement | null = null;
+
+/** `onFocus` do `Tabs` (o foco do painel e o da lista passam por ele). */
+export function trackFocusAroundTabList(event: FocusEvent<HTMLElement>): void {
+  const { target, relatedTarget } = event;
+  if (!(target instanceof HTMLElement)) return;
+  const list = target.closest<HTMLElement>('[role="tablist"]');
+  if (!list) {
+    if (target.getAttribute('role') !== 'tabpanel')
+      lastFocusInTabPanel = target;
+    return;
+  }
+  if (!(relatedTarget instanceof HTMLElement) || list.contains(relatedTarget)) {
+    return;
+  }
+  // O foco que o clique leva à aba é escolha da pessoa e segue o registro do
+  // mousedown: o foco volta à aba, não ao campo de antes. O mesmo vale para o
+  // foco que veio de fora do `Tabs`.
+  if (
+    tabPress?.tab === target ||
+    !event.currentTarget.contains(relatedTarget)
+  ) {
+    tabListEntry = null;
+    return;
+  }
+  const cameFromPanel = relatedTarget.getAttribute('role') === 'tabpanel';
+  tabListEntry = {
+    list,
+    previous:
+      cameFromPanel && lastFocusInTabPanel?.isConnected
+        ? lastFocusInTabPanel
+        : relatedTarget,
+  };
+}
+
+/** `onBlur` do `Tabs`: o foco saiu dele, o registro não vale mais. */
+export function releaseFocusAroundTabList(
+  event: FocusEvent<HTMLElement>
+): void {
+  const { currentTarget, relatedTarget } = event;
+  if (relatedTarget instanceof Node && currentTarget.contains(relatedTarget)) {
+    return;
+  }
+  forgetFocusAroundTabList();
+}
+
+/** Ao desmontar o `Tabs` com o foco dentro: o `onBlur` não roda, e o registro seguraria nós removidos. */
+export function forgetFocusAroundTabList(): void {
+  tabListEntry = null;
+  lastFocusInTabPanel = null;
+}
+
+function focusBeforeTabListEntry(focused: HTMLElement): HTMLElement | null {
+  const entry = tabListEntry;
+  if (!entry?.list.contains(focused)) return null;
+  return entry.previous.isConnected ? entry.previous : null;
+}
+
 // O item de um menu (o "Sair" do menu da pessoa) some quando o menu fecha: o
 // foco volta ao botão que abriu o menu.
 function focusedElement(): HTMLElement | null {
   const focused = document.activeElement;
   if (!(focused instanceof HTMLElement)) return null;
-  const previous = focusBeforeTabPress(focused);
+  const previous =
+    focusBeforeTabPress(focused) ?? focusBeforeTabListEntry(focused);
   if (previous) return previous;
   const openerId = focused
     .closest('[role="menu"]')

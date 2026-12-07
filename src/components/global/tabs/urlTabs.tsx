@@ -2,7 +2,12 @@ import * as React from 'react';
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { rememberFocusBeforeTabPress } from '@/hooks/useUnsavedChangesGuard';
+import {
+  forgetFocusAroundTabList,
+  releaseFocusAroundTabList,
+  rememberFocusBeforeTabPress,
+  trackFocusAroundTabList,
+} from '@/hooks/useUnsavedChangesGuard';
 import { cn } from '@/lib/utils';
 
 export interface UrlTabItem {
@@ -64,6 +69,8 @@ export function UrlTabs({
   const navigate = useNavigate();
   const router = useRouter();
 
+  React.useEffect(() => forgetFocusAroundTabList, []);
+
   const validValues = React.useMemo(
     () => new Set(items.map((item) => item.value)),
     [items]
@@ -92,7 +99,12 @@ export function UrlTabs({
   };
 
   return (
-    <Tabs value={activeTab} onValueChange={setTab}>
+    <Tabs
+      value={activeTab}
+      onValueChange={setTab}
+      onFocus={trackFocusAroundTabList}
+      onBlur={releaseFocusAroundTabList}
+    >
       {/* Container rolável: mantém as abas acessíveis por scroll lateral em
           telas estreitas. O `pb-2`/`-mb-2` reserva espaço para o sublinhado da
           aba ativa não ser cortado pelo overflow, sem alterar o ritmo vertical. */}

@@ -23,14 +23,23 @@ vi.mock('@/services/account/accountApi', async (importOriginal) => {
 
 let queryClient: ReturnType<typeof makeTestQueryClient>;
 
-function renderAccount(tab: string) {
+function AccountPageWithItemAbove() {
+  return (
+    <>
+      <button type="button">Acima das abas</button>
+      <AccountPage />
+    </>
+  );
+}
+
+function renderAccount(tab: string, itemAbove = false) {
   return renderRoutes({
     queryClient,
     initialUrl: `/account?tab=${tab}`,
     routes: [
       {
         path: '/account',
-        component: AccountPage,
+        component: itemAbove ? AccountPageWithItemAbove : AccountPage,
         validateSearch: (value) => ({ tab: value.tab }),
       },
       { path: '/', component: () => <p>Início</p> },
@@ -194,6 +203,65 @@ describe('Minha conta — trocar de aba com o perfil alterado', () => {
     // O foco volta para onde estava quando a troca foi pedida (o campo que a
     // pessoa editava), não ao `body` nem à aba clicada.
     await waitFor(() => expect(screen.getByLabelText('Nome')).toHaveFocus());
+  });
+
+  it('pelo teclado, da lista de abas a outra aba: continuar editando devolve o foco ao campo', async () => {
+    const user = userEvent.setup();
+    const { router } = renderAccount('profile');
+
+    await editName(user);
+    const name = screen.getByLabelText('Nome');
+    expect(name).toHaveFocus();
+    // O foco chega à lista pelo teclado, sem mousedown na aba: antes da aba
+    // vem o painel, que também é focável.
+    await user.tab({ shift: true });
+    expect(screen.getByRole('tabpanel')).toHaveFocus();
+    await user.tab({ shift: true });
+    expect(screen.getByRole('tab', { name: 'Perfil' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Descartar as alterações?',
+    });
+    await waitFor(() =>
+      expect(
+        within(dialog).getByRole('button', { name: 'Continuar editando' })
+      ).toHaveFocus()
+    );
+    await user.keyboard('{Enter}');
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(router.state.location.search).toEqual({ tab: 'profile' });
+    expect(name).toHaveValue('Outro nome');
+    await waitFor(() => expect(name).toHaveFocus());
+  });
+
+  it('pelo teclado, vindo de fora das abas (acima): continuar editando devolve o foco à aba', async () => {
+    const user = userEvent.setup();
+    const { router } = renderAccount('profile', true);
+
+    await editName(user);
+    const above = screen.getByRole('button', { name: 'Acima das abas' });
+    await user.click(above);
+    expect(above).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('tab', { name: 'Perfil' })).toHaveFocus();
+    await user.keyboard('{ArrowRight}');
+
+    const dialog = await screen.findByRole('alertdialog', {
+      name: 'Descartar as alterações?',
+    });
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Continuar editando' })
+    );
+
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(router.state.location.search).toEqual({ tab: 'profile' });
+    expect(screen.getByLabelText('Nome')).toHaveValue('Outro nome');
+    await waitFor(() =>
+      expect(screen.getByRole('tab', { name: 'Perfil' })).toHaveFocus()
+    );
+    expect(above).not.toHaveFocus();
   });
 
   it('pelo teclado, sem alteração, a seta troca de aba na hora', async () => {

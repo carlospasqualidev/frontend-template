@@ -82,6 +82,10 @@ function DialogContent({
               variant="ghost"
               className="absolute top-2 right-2"
               size="icon-sm"
+              // Sem isto o mousedown tira o foco do campo e o `onBlur` do
+              // formulário abre a mensagem de erro; o modal, centralizado,
+              // cresce e desloca o X antes do mouseup, e o clique se perde.
+              onMouseDown={(event) => event.preventDefault()}
             >
               <XIcon />
               <span className="sr-only">Fechar</span>

@@ -218,6 +218,29 @@ test.describe('Minha conta', () => {
     ).toHaveCount(0);
   });
 
+  test('Segurança: o clique do mouse no X fecha o modal com um campo em foco', async ({
+    page,
+  }) => {
+    await page.goto('/account?tab=security');
+    await page.getByRole('button', { name: 'Alterar senha' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Alterar senha' });
+    await expect(dialog).toBeVisible();
+    // O foco inicial está no primeiro campo. O mousedown no X o tiraria dali, o
+    // `onBlur` validaria o vazio e abriria uma linha de erro; o modal é
+    // centralizado e cresceria, deslocando o X entre o apertar e o soltar do
+    // mouse, e o clique cairia fora do botão.
+    await expect(dialog.getByLabel('Senha atual')).toBeFocused();
+
+    // Perto da base do X: o modal sobe ~14 px, então o botão deslocado termina
+    // a ~14 px do ponto apertado, e o ponteiro sai dele com folga (no centro,
+    // a folga seria de 1 px).
+    await dialog
+      .getByRole('button', { name: 'Fechar' })
+      .click({ position: { x: 14, y: 25 } });
+
+    await expect(dialog).toBeHidden();
+  });
+
   // A troca é feita e desfeita pela tela; se o teste parar no meio, o
   // `finally` destroca pela API. A pessoa é excluída no fim de qualquer jeito.
   test('Segurança: troca a senha (a atual errada marca o campo) e volta à original', async ({

@@ -2,6 +2,7 @@ import * as React from 'react';
 import { useNavigate, useRouter, useSearch } from '@tanstack/react-router';
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { rememberFocusBeforeTabPress } from '@/hooks/useUnsavedChangesGuard';
 import { cn } from '@/lib/utils';
 
 export interface UrlTabItem {
@@ -117,6 +118,7 @@ export function UrlTabs({
                   }
                 }}
                 onMouseDown={(event) => {
+                  rememberFocusBeforeTabPress(event.currentTarget);
                   const opensNewTab =
                     event.button === 0 && (event.metaKey || event.shiftKey);
                   // Botão do meio: evita o cursor de autoscroll. Cmd/Shift+clique:

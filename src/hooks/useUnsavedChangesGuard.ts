@@ -47,11 +47,46 @@ function firstDirtyGuard(): IDirtyGuard | undefined {
   return dirtyGuards.values().next().value;
 }
 
+// O Radix leva o foco para a aba no mousedown, antes de a pergunta abrir: sem
+// este registro o foco "de antes" já seria a própria aba. O `UrlTabs` registra
+// o foco anterior no mousedown, e ele só vale para a mesma aba, dentro do mesmo
+// evento: o Radix troca o foco e o valor de forma síncrona e o roteador chama o
+// guard antes de qualquer macrotask, então o registro cai no fim do evento.
+interface ITabPress {
+  tab: HTMLElement;
+  previous: HTMLElement | null;
+}
+
+let tabPress: ITabPress | null = null;
+
+export function rememberFocusBeforeTabPress(tab: HTMLElement): void {
+  const previous = document.activeElement;
+  const press: ITabPress = {
+    tab,
+    previous: previous instanceof HTMLElement ? previous : null,
+  };
+  tabPress = press;
+  setTimeout(() => {
+    if (tabPress === press) tabPress = null;
+  }, 0);
+}
+
+function focusBeforeTabPress(focused: HTMLElement): HTMLElement | null {
+  const press = tabPress;
+  tabPress = null;
+  if (!press || press.tab !== focused) return null;
+  return press.previous?.isConnected && press.previous !== focused
+    ? press.previous
+    : null;
+}
+
 // O item de um menu (o "Sair" do menu da pessoa) some quando o menu fecha: o
 // foco volta ao botão que abriu o menu.
 function focusedElement(): HTMLElement | null {
   const focused = document.activeElement;
   if (!(focused instanceof HTMLElement)) return null;
+  const previous = focusBeforeTabPress(focused);
+  if (previous) return previous;
   const openerId = focused
     .closest('[role="menu"]')
     ?.getAttribute('aria-labelledby');

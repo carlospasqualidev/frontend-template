@@ -17,6 +17,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { UnsavedChangesDialog } from '@/components/global/layout/unsavedChangesDialog';
 import {
   confirmLeaveIfDirty,
+  rememberFocusBeforeTabPress,
   useUnsavedChangesGuard,
   useUnsavedChangesStore,
 } from '@/hooks/useUnsavedChangesGuard';
@@ -426,6 +427,87 @@ describe('useUnsavedChangesGuard — foco ao fechar', () => {
     await answer('Continuar editando');
 
     await waitFor(() => expect(name).toHaveFocus());
+  });
+});
+
+// O Radix leva o foco para a aba no mousedown, antes de a pergunta abrir: o
+// `UrlTabs` registra o foco de antes e o guard o usa só para a mesma aba e só
+// dentro do mesmo evento.
+describe('useUnsavedChangesGuard — foco antes do clique na aba', () => {
+  const attached: HTMLElement[] = [];
+
+  function attach(tag: 'input' | 'button', role?: string): HTMLElement {
+    const element = document.createElement(tag);
+    if (role) element.setAttribute('role', role);
+    document.body.append(element);
+    attached.push(element);
+    return element;
+  }
+
+  afterEach(() => {
+    attached.splice(0).forEach((element) => element.remove());
+  });
+
+  // Onde o guard decidiu que o foco volta, no instante em que a saída é pedida.
+  async function returnFocusAfterAsking(): Promise<HTMLElement | null> {
+    act(() => {
+      void confirmLeaveIfDirty();
+    });
+    const { returnFocus } = useUnsavedChangesStore.getState();
+    await answer('Continuar editando');
+    return returnFocus;
+  }
+
+  it('devolve o foco de antes quando o foco atual é a mesma aba', async () => {
+    setup();
+    await screen.findByLabelText('Nome');
+    const field = attach('input');
+    const tab = attach('button', 'tab');
+    field.focus();
+    rememberFocusBeforeTabPress(tab);
+    tab.focus();
+
+    expect(await returnFocusAfterAsking()).toBe(field);
+  });
+
+  it('não devolve o foco de antes quando o foco atual é outra aba', async () => {
+    setup();
+    await screen.findByLabelText('Nome');
+    const field = attach('input');
+    const pressedTab = attach('button', 'tab');
+    const otherTab = attach('button', 'tab');
+    field.focus();
+    rememberFocusBeforeTabPress(pressedTab);
+    otherTab.focus();
+
+    expect(await returnFocusAfterAsking()).toBe(otherTab);
+  });
+
+  it('o registro cai no fim do evento: uma pergunta depois dele não o consome', async () => {
+    setup();
+    await screen.findByLabelText('Nome');
+    const field = attach('input');
+    const tab = attach('button', 'tab');
+    field.focus();
+    rememberFocusBeforeTabPress(tab);
+    tab.focus();
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(await returnFocusAfterAsking()).toBe(tab);
+  });
+
+  it('não devolve um foco de antes que saiu do DOM', async () => {
+    setup();
+    await screen.findByLabelText('Nome');
+    const field = attach('input');
+    const tab = attach('button', 'tab');
+    field.focus();
+    rememberFocusBeforeTabPress(tab);
+    tab.focus();
+    field.remove();
+
+    expect(await returnFocusAfterAsking()).toBe(tab);
   });
 });
 

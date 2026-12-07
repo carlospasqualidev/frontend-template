@@ -227,8 +227,8 @@ Nada de spinner gigante nem skeleton genérico no lugar da tela: monte a estrutu
 ## Ambiente
 
 - Windows (PowerShell). Em comandos shell use sintaxe PS (`$env:VAR`, `$null`, sem `&&` em PS 5.1).
-- Node >= 22 (versão fixa do template; CI roda em Node 22).
-- `pnpm` (versão em `packageManager`, lockfile `pnpm-lock.yaml`); sem o comando `pnpm`, rode `corepack enable`.
+- Node 26 LTS, >= 26.13 (`.nvmrc` = 26; o CI lê o `.nvmrc`).
+- `pnpm` (versão em `packageManager`, lockfile `pnpm-lock.yaml`); o Node 26 não traz o corepack: sem o comando `pnpm`, rode `npm i -g corepack` e depois `corepack enable`.
 - Comandos do dia a dia: `pnpm run dev`: Servidor de desenvolvimento (Vite); `pnpm test`: Vitest run; `pnpm run test:related`: Vitest só nos testes afetados pelo não commitado; `pnpm run test:e2e`: E2E (Playwright) contra o `../server-template` no ar; `pnpm run lint`: ESLint; `pnpm run typecheck`: `tsc -b`; `pnpm run build`: Typecheck + build de produção; `pnpm run check`: Lint + format:check + typecheck + test — detalhe em `docs/claude/estrutura-e-scripts.md`.
 - **Pin do router:** `@tanstack/router-core` fica fixo por ser dependência exata do `@tanstack/react-router`; os overrides (inclusive o de `@radix-ui/react-dismissable-layer`) vivem no `pnpm-workspace.yaml` — detalhe em `docs/claude/dependencias.md`.
 

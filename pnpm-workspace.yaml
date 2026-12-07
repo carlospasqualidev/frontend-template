@@ -1,3 +1,12 @@
+# Supply chain: não instala versão publicada há menos de 7 dias.
+# Scripts de build de dependências já são bloqueados por padrão no pnpm 12 (allowBuilds + strictDepBuilds) e dependências transitivas de git/tarball também (blockExoticSubdeps).
+minimumReleaseAge: 10080
+# Temporário: versões da ADA-1 com menos de 7 dias. Remover a partir de 09/12/2026.
+minimumReleaseAgeExclude:
+  - posthog-js@1.456.7
+  - '@posthog/browser-common@0.15.1'
+  - '@posthog/core@1.69.9'
+  - dompurify@3.5.1
 allowBuilds:
   core-js: false
   esbuild: true

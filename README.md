@@ -8,7 +8,7 @@ fetching, testes, lint e hooks de commit).
 
 | Área          | Ferramenta                                                   |
 | ------------- | ------------------------------------------------------------ |
-| Build / Dev   | [Vite](https://vite.dev) 7                                   |
+| Build / Dev   | [Vite](https://vite.dev) 8                                   |
 | UI            | React 19 + TypeScript                                        |
 | Estilo        | Tailwind CSS v4 + [shadcn/ui](https://ui.shadcn.com) (Radix) |
 | Roteamento    | [TanStack Router](https://tanstack.com/router) (code-based)  |
@@ -22,8 +22,8 @@ fetching, testes, lint e hooks de commit).
 
 ## Requisitos
 
-- Node.js >= 22
-- pnpm (versão fixada em `packageManager`; se o comando `pnpm` não existir, rode `corepack enable`)
+- Node.js 26 LTS (>= 26.13)
+- pnpm (versão fixada em `packageManager`; o Node 26 não traz o corepack: se o comando `pnpm` não existir, rode `npm i -g corepack` e depois `corepack enable`)
 
 ## Começando
 
@@ -68,7 +68,11 @@ aponta para ele): sem ele no ar, o login não entra. Ver [Modo híbrido](#modo-h
   - `pre-commit` (existente): roda `lint-staged` (ESLint + Prettier no que foi staged).
   - `pre-push` (novo): roda `pnpm run typecheck && pnpm test`. Erro de tipo ou teste quebrado para o push antes do servidor.
 - Antes de pushar manualmente: `pnpm run check` (lint + format:check + typecheck + test).
-- CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda em **Node 22**.
+- CI ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)) roda em **Node 26** (lê o `.nvmrc`).
+
+## Atualizar dependências
+
+Versões com menos de 7 dias são bloqueadas (`minimumReleaseAge`). Para um patch de segurança urgente, libere só a versão exata em `minimumReleaseAgeExclude` no `pnpm-workspace.yaml` e remova a linha depois de 7 dias. Fonte: https://pnpm.io/settings/dependency-resolution#minimumreleaseageexclude (aceita `pacote@versão`).
 
 ## Variáveis de ambiente
 

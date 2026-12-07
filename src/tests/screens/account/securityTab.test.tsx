@@ -159,25 +159,80 @@ describe('Minha conta — Segurança: troca de senha', () => {
     expect(submit).toBeEnabled();
   });
 
-  it('recusa antes de enviar a confirmação diferente e a nova igual à atual', async () => {
-    const user = userEvent.setup();
-    renderAccount('security');
+  it.each([
+    {
+      caso: 'a nova igual à atual',
+      values: {
+        current: 'senha-de-hoje',
+        next: 'senha-de-hoje',
+        confirm: 'senha-de-hoje',
+      },
+      shown: [
+        {
+          label: 'Nova senha',
+          message: 'A nova senha precisa ser diferente da atual.',
+        },
+      ],
+      hidden: ['As senhas precisam ser iguais.'],
+    },
+    {
+      caso: 'a confirmação diferente',
+      values: {
+        current: 'senha-de-hoje',
+        next: 'senha-nova-1',
+        confirm: 'outra-senha',
+      },
+      shown: [
+        {
+          label: 'Confirmação da nova senha',
+          message: 'As senhas precisam ser iguais.',
+        },
+      ],
+      hidden: ['A nova senha precisa ser diferente da atual.'],
+    },
+    {
+      caso: 'a nova igual à atual e a confirmação diferente',
+      values: {
+        current: 'senha-de-hoje',
+        next: 'senha-de-hoje',
+        confirm: 'outra-senha',
+      },
+      shown: [
+        {
+          label: 'Nova senha',
+          message: 'A nova senha precisa ser diferente da atual.',
+        },
+        {
+          label: 'Confirmação da nova senha',
+          message: 'As senhas precisam ser iguais.',
+        },
+      ],
+      hidden: [],
+    },
+  ])(
+    'recusa antes de enviar $caso, com cada mensagem no seu campo',
+    async ({ values, shown, hidden }) => {
+      const user = userEvent.setup();
+      renderAccount('security');
 
-    const dialog = await openPasswordModal(user);
-    await fillPasswordForm(user, dialog, {
-      current: 'senha-de-hoje',
-      next: 'senha-de-hoje',
-      confirm: 'outra-senha',
-    });
-    await user.click(
-      within(dialog).getByRole('button', { name: 'Alterar senha' })
-    );
+      const dialog = await openPasswordModal(user);
+      await fillPasswordForm(user, dialog, values);
+      await user.click(
+        within(dialog).getByRole('button', { name: 'Alterar senha' })
+      );
 
-    expect(
-      await within(dialog).findByText('As senhas precisam ser iguais.')
-    ).toBeInTheDocument();
-    expect(changeAccountPassword).not.toHaveBeenCalled();
-  });
+      for (const { label, message } of shown) {
+        expect(await within(dialog).findByText(message)).toBeInTheDocument();
+        const field = within(dialog).getByLabelText(label);
+        expect(field).toHaveAttribute('aria-invalid', 'true');
+        expect(field).toHaveAccessibleDescription(message);
+      }
+      for (const message of hidden) {
+        expect(within(dialog).queryByText(message)).not.toBeInTheDocument();
+      }
+      expect(changeAccountPassword).not.toHaveBeenCalled();
+    }
+  );
 
   // O único 400 sem `issues`: a senha atual errada. Marca o campo, sem toast.
   it('a senha atual errada marca o campo, e o modal fica aberto', async () => {

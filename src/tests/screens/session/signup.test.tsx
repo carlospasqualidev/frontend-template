@@ -58,8 +58,14 @@ afterEach(() => {
 });
 
 /** Preenche o cadastro (colando o texto: os limites pedem valores longos) e envia. */
-async function submitSignup(values: Partial<typeof VALID> = {}) {
-  const { name, email, password } = { ...VALID, ...values };
+async function submitSignup(
+  values: Partial<typeof VALID> & { confirmPassword?: string } = {}
+) {
+  const { name, email, password, confirmPassword } = {
+    confirmPassword: values.password ?? VALID.password,
+    ...VALID,
+    ...values,
+  };
   const user = userEvent.setup();
   render(
     <ThemeProvider storageKey="test-theme">
@@ -74,7 +80,7 @@ async function submitSignup(values: Partial<typeof VALID> = {}) {
   await fill('Nome', name);
   await fill('E-mail', email);
   await fill('Senha', password);
-  await fill('Confirmar senha', password);
+  await fill('Confirmar senha', confirmPassword);
   await user.click(screen.getByRole('button', { name: 'Criar conta' }));
 }
 
@@ -111,6 +117,24 @@ describe('SignupScreen: validação no limite do `register`', () => {
     await submitSignup(values);
 
     expect(await screen.findByText(message)).toBeInTheDocument();
+    expect(adapter).not.toHaveBeenCalled();
+  });
+
+  it('senha e confirmação diferentes: mostra o erro no campo de confirmação e não envia', async () => {
+    const adapter = vi.fn(respondWith(201, {}));
+    axiosApi.defaults.adapter = adapter;
+
+    await submitSignup({ confirmPassword: 'outra-senha-123' });
+
+    expect(await screen.findByText('As senhas não coincidem.')).toBeVisible();
+    expect(screen.getByLabelText('Confirmar senha')).toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
+    expect(screen.getByLabelText('Senha')).not.toHaveAttribute(
+      'aria-invalid',
+      'true'
+    );
     expect(adapter).not.toHaveBeenCalled();
   });
 

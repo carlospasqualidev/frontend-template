@@ -1,10 +1,40 @@
-import { act, renderHook } from '@testing-library/react';
+import { createElement, type FormHTMLAttributes } from 'react';
+import {
+  act,
+  render,
+  renderHook,
+  screen,
+  waitFor,
+} from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
 
 import { useZodForm } from '@/lib/forms/useZodForm';
 
 const schema = z.object({ name: z.string().min(1) });
+
+const REQUIRED_MESSAGE = 'Informe o nome.';
+const requiredSchema = z.object({
+  name: z.string().min(1, REQUIRED_MESSAGE),
+});
+
+function NameField() {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useZodForm({ schema: requiredSchema, defaultValues: { name: '' } });
+
+  return createElement<FormHTMLAttributes<HTMLFormElement>>(
+    'form',
+    { noValidate: true, onSubmit: handleSubmit(() => undefined) },
+    createElement('input', { 'aria-label': 'Nome', ...register('name') }),
+    createElement('button', { type: 'button' }, 'Fora'),
+    createElement('button', { type: 'submit' }, 'Enviar'),
+    errors.name ? createElement('p', null, errors.name.message) : null
+  );
+}
 
 function renderForm(name: string) {
   return renderHook(() => useZodForm({ schema, defaultValues: { name } }));
@@ -84,5 +114,41 @@ describe('useZodForm, trava do envio duplo', () => {
     await act(() => result.current.handleSubmit(onValid)());
 
     expect(onValid).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('useZodForm, momento da validação', () => {
+  it('campo obrigatório vazio mostra a mensagem só ao sair do campo', async () => {
+    const user = userEvent.setup();
+    render(createElement(NameField));
+
+    const field = screen.getByLabelText('Nome');
+
+    await user.type(field, 'M');
+    await user.clear(field);
+    await nextTask();
+    expect(screen.queryByText(REQUIRED_MESSAGE)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Fora' }));
+    expect(await screen.findByText(REQUIRED_MESSAGE)).toBeInTheDocument();
+
+    // Antes do primeiro envio o erro só muda no blur: digitar não revalida.
+    await user.type(field, 'M');
+    await nextTask();
+    expect(screen.getByText(REQUIRED_MESSAGE)).toBeInTheDocument();
+  });
+
+  it('depois do envio, digitar um valor válido limpa o erro sem sair do campo', async () => {
+    const user = userEvent.setup();
+    render(createElement(NameField));
+
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    expect(await screen.findByText(REQUIRED_MESSAGE)).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText('Nome'), 'M');
+
+    await waitFor(() =>
+      expect(screen.queryByText(REQUIRED_MESSAGE)).not.toBeInTheDocument()
+    );
   });
 });

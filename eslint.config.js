@@ -5,7 +5,7 @@ import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 import security from 'eslint-plugin-security';
-import importPlugin from 'eslint-plugin-import';
+import importPlugin from 'eslint-plugin-import-x';
 import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import { defineConfig, globalIgnores } from 'eslint/config';
@@ -23,7 +23,7 @@ export default defineConfig([globalIgnores(['dist', 'storybook-static']), {
     globals: globals.browser,
   },
   plugins: {
-    import: importPlugin,
+    'import-x': importPlugin,
     security,
   },
   rules: {
@@ -41,7 +41,7 @@ export default defineConfig([globalIgnores(['dist', 'storybook-static']), {
       },
     ],
     '@typescript-eslint/no-explicit-any': 'warn',
-    'import/order': [
+    'import-x/order': [
       'error',
       {
         groups: [

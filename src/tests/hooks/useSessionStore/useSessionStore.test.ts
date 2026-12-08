@@ -32,6 +32,8 @@ const MARIA: IUser = {
 };
 
 beforeEach(() => {
+  // O SDK guarda a mesma pessoa da sessão: o identify não troca ninguém.
+  vi.mocked(analyticsClient.getDistinctId).mockReturnValue(MARIA.id);
   useSessionStore.setState({ user: MARIA });
 });
 

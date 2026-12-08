@@ -28,8 +28,19 @@ function buildUserProperties(user: IUser): AnalyticsUserProperties {
  * Identifica a pessoa pelo `user.id` opaco e registra `is_internal` e
  * `company_id` como globais, para os eventos seguintes (ex.: `$pageview`).
  * Sem empresa, tira um `company_id` que tenha ficado registrado.
+ *
+ * Se o SDK ainda guarda outra pessoa identificada (sessão antiga que expirou),
+ * reseta antes: o `identify` do SDK sobre uma pessoa já identificada só troca o
+ * `distinct_id`, sem `$identify`, e misturaria as duas. Com o mesmo id não
+ * reseta; anônimo, o `$identify` sai com o `$anon_distinct_id`.
  */
 export function identifyAnalyticsUser(user: IUser): void {
+  if (
+    analyticsClient.isIdentified() &&
+    analyticsClient.getDistinctId() !== user.id
+  ) {
+    resetAnalyticsUser();
+  }
   const userProperties = buildUserProperties(user);
   analyticsClient.identify(user.id, userProperties);
   analyticsClient.register(userProperties);

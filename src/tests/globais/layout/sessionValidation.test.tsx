@@ -48,6 +48,8 @@ beforeEach(() => {
   validate.mockReset();
   signOut.mockReset().mockResolvedValue(undefined);
   vi.mocked(analyticsClient.isIdentified).mockReset().mockReturnValue(true);
+  // O SDK guarda a mesma pessoa da sessão: o identify do boot não troca ninguém.
+  vi.mocked(analyticsClient.getDistinctId).mockReset().mockReturnValue(user.id);
   useSessionStore.setState({ user: null });
 });
 

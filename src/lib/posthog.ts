@@ -27,6 +27,8 @@ export interface AnalyticsClient {
   unregister: (...args: Parameters<PostHog['unregister']>) => void;
   /** Se o SDK guarda uma pessoa identificada (`$user_state`, que o `reset()` volta a anônimo). */
   isIdentified: () => boolean;
+  /** O `distinct_id` que o SDK guarda agora (vazio com o SDK inerte). */
+  getDistinctId: () => string;
 }
 
 /** Globais registradas no init. `company_id` e `is_internal` entram depois, com a sessão. */
@@ -282,6 +284,7 @@ export const analyticsClient: AnalyticsClient = {
   },
   isIdentified: () =>
     initialized && posthog.get_property('$user_state') === 'identified',
+  getDistinctId: () => (initialized ? posthog.get_distinct_id() : ''),
 };
 
 /**

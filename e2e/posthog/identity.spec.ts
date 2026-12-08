@@ -217,6 +217,136 @@ test('I2 - sessão expirada na carga com a pessoa ainda identificada: reseta a i
   expectCleanTraffic(recorder);
 });
 
+const OTHER_SESSION_USER = {
+  ...E2E_SESSION_USER,
+  id: 'user-ficticio-3',
+  name: 'Terceira Pessoa Ficticia',
+  email: 'terceira.pessoa@exemplo.com',
+};
+
+test('I4 - /login aberto com a identidade antiga no navegador e login como outra pessoa: o $identify sai para a nova, com id anônimo novo, e os eventos seguintes são dela', async ({
+  page,
+  context,
+}, testInfo) => {
+  const session = createSessionApi({ signedIn: true });
+  let sessionExpired = false;
+  let loggedInAsOther = false;
+  const handler: ApiHandler = (request) => {
+    const isMe = request.url().endsWith('/client/users/me');
+    if (loggedInAsOther && isMe) {
+      return { json: { user: OTHER_SESSION_USER } };
+    }
+    if (request.url().endsWith('/client/session/login')) {
+      loggedInAsOther = true;
+      return { json: { success: true, user: OTHER_SESSION_USER } };
+    }
+    return sessionExpired && isMe
+      ? { status: 401, json: { message: 'Sessão inválida ou expirada.' } }
+      : session.handler(request);
+  };
+  const recorder = await recordPosthog(context, handler);
+
+  await page.goto('/');
+  await expect(
+    page.getByRole('button', { name: E2E_SESSION_USER.email })
+  ).toBeVisible();
+  expect(await readPersistedIdentity(page)).toEqual({
+    distinctId: E2E_SESSION_USER.id,
+    userState: 'identified',
+  });
+
+  // Sessão expirada com o app fechado, e outra pessoa abre o /login no mesmo
+  // navegador: a tela não troca a identidade (resíduo aceito: o $pageview e o
+  // autocapture dela ainda caem na pessoa anterior).
+  sessionExpired = true;
+  await page.goto('/login');
+  await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible();
+  expect(await readPersistedIdentity(page)).toEqual({
+    distinctId: E2E_SESSION_USER.id,
+    userState: 'identified',
+  });
+
+  const beforeLogin = await browserNow(page);
+  await page.getByLabel('E-mail').fill(OTHER_SESSION_USER.email);
+  await page.getByLabel('Senha').fill('Senha-Ficticia-1');
+  await page.getByRole('button', { name: 'Entrar', exact: true }).click();
+  await expect(
+    page.getByRole('button', { name: OTHER_SESSION_USER.email })
+  ).toBeVisible();
+
+  expect(await readPersistedIdentity(page)).toEqual({
+    distinctId: OTHER_SESSION_USER.id,
+    userState: 'identified',
+  });
+  await expect
+    .poll(() => pageviewsAfter(recorder, '/', beforeLogin).length, {
+      timeout: 15_000,
+    })
+    .toBeGreaterThanOrEqual(1);
+  await page.waitForTimeout(ONE_FLUSH_WINDOW_MS);
+  await recorder.attachBodies(testInfo);
+
+  const identifies = recorder
+    .uniqueEvents('$identify')
+    .filter((sent) => eventTime(sent) > beforeLogin);
+  expect(identifies).toHaveLength(1);
+  const [identify] = identifies;
+  expect(identify?.properties.distinct_id).toBe(OTHER_SESSION_USER.id);
+  expect(identify?.properties.$anon_distinct_id).toEqual(expect.any(String));
+  expect(identify?.properties.$anon_distinct_id).not.toBe(E2E_SESSION_USER.id);
+  expect(identify?.properties.$anon_distinct_id).not.toBe(
+    OTHER_SESSION_USER.id
+  );
+
+  expect(
+    pageviewsAfter(recorder, '/', beforeLogin).map(
+      (sent) => sent.properties.distinct_id
+    )
+  ).toEqual(
+    pageviewsAfter(recorder, '/', beforeLogin).map(() => OTHER_SESSION_USER.id)
+  );
+  // O primeiro evento depois do `setUser` já sai na pessoa nova: protege a
+  // ordem reset, identify, evento.
+  const signedIn = recorder
+    .uniqueEvents('user_signed_in')
+    .filter((sent) => eventTime(sent) > beforeLogin);
+  expect(signedIn).toHaveLength(1);
+  expect(signedIn[0]?.properties.distinct_id).toBe(OTHER_SESSION_USER.id);
+  expect(recorder.uniqueEvents('user_signed_out')).toEqual([]);
+  expect(session.unhandled).toEqual([]);
+  expectCleanTraffic(recorder);
+});
+
+test('I5 - duas abas: abrir o /login numa aba sem entrar não apaga a identidade da outra', async ({
+  page,
+  context,
+}) => {
+  const session = createSessionApi({ signedIn: true });
+  const recorder = await recordPosthog(context, session.handler);
+
+  await page.goto('/');
+  await expect(
+    page.getByRole('button', { name: E2E_SESSION_USER.email })
+  ).toBeVisible();
+  const identityOfFirstTab = {
+    distinctId: E2E_SESSION_USER.id,
+    userState: 'identified',
+  };
+  expect(await readPersistedIdentity(page)).toEqual(identityOfFirstTab);
+
+  // Carga direta na segunda aba: o `sessionUserRef` dela nasce vazio.
+  const secondTab = await context.newPage();
+  await secondTab.goto('/login');
+  await expect(secondTab.getByRole('button', { name: 'Entrar' })).toBeVisible();
+  await secondTab.waitForTimeout(ONE_FLUSH_WINDOW_MS);
+
+  expect(await readPersistedIdentity(secondTab)).toEqual(identityOfFirstTab);
+  expect(await readPersistedIdentity(page)).toEqual(identityOfFirstTab);
+  expect(recorder.uniqueEvents('user_signed_out')).toEqual([]);
+  expect(session.unhandled).toEqual([]);
+  expectCleanTraffic(recorder);
+});
+
 test('I3 - inatividade numa aba e saída recebida na outra: um user_signed_out só, da aba de origem, e as duas no login', async ({
   page,
   context,

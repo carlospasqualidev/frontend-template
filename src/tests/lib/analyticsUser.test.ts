@@ -41,6 +41,56 @@ describe('identifyAnalyticsUser', () => {
     expect(analyticsClient.unregister).not.toHaveBeenCalled();
   });
 
+  describe('troca de pessoa', () => {
+    const OTHER_ID = 'a1b2c3d4-0000-4000-8000-0000000000ff';
+
+    it('identificado como outra pessoa: reseta antes do identify, que sai com o novo id', () => {
+      vi.mocked(analyticsClient.isIdentified).mockReturnValueOnce(true);
+      vi.mocked(analyticsClient.getDistinctId).mockReturnValueOnce(OTHER_ID);
+
+      identifyAnalyticsUser(MARIA);
+
+      expect(analyticsClient.reset).toHaveBeenCalledTimes(1);
+      expect(analyticsClient.identify).toHaveBeenCalledTimes(1);
+      expect(analyticsClient.identify).toHaveBeenCalledWith(
+        MARIA.id,
+        expect.any(Object)
+      );
+      const [resetOrder] = vi.mocked(analyticsClient.reset).mock
+        .invocationCallOrder;
+      const [identifyOrder] = vi.mocked(analyticsClient.identify).mock
+        .invocationCallOrder;
+      expect(resetOrder).toBeLessThan(identifyOrder ?? 0);
+      expect(analyticsClient.capture).not.toHaveBeenCalled();
+    });
+
+    it('identificado como a mesma pessoa: não reseta', () => {
+      vi.mocked(analyticsClient.isIdentified).mockReturnValueOnce(true);
+      vi.mocked(analyticsClient.getDistinctId).mockReturnValueOnce(MARIA.id);
+
+      identifyAnalyticsUser(MARIA);
+
+      expect(analyticsClient.reset).not.toHaveBeenCalled();
+      expect(analyticsClient.identify).toHaveBeenCalledWith(
+        MARIA.id,
+        expect.any(Object)
+      );
+    });
+
+    it('anônimo: não reseta (o $identify sai com o $anon_distinct_id)', () => {
+      vi.mocked(analyticsClient.isIdentified).mockReturnValueOnce(false);
+      vi.mocked(analyticsClient.getDistinctId).mockReturnValueOnce('anon-id');
+
+      identifyAnalyticsUser(MARIA);
+
+      expect(analyticsClient.reset).not.toHaveBeenCalled();
+      expect(analyticsClient.identify).toHaveBeenCalledWith(
+        MARIA.id,
+        expect.any(Object)
+      );
+    });
+  });
+
   it.each([
     ['ausente', undefined],
     ['vazio', ''],

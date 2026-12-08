@@ -12,6 +12,7 @@ const posthogMock = vi.hoisted(() => ({
   capture: vi.fn(),
   captureException: vi.fn(),
   get_property: vi.fn(),
+  get_distinct_id: vi.fn(),
 }));
 
 vi.mock('posthog-js', () => ({ default: posthogMock }));
@@ -40,6 +41,7 @@ function callEveryClientMethod(
   client.register({ is_internal: false });
   client.unregister('company_id');
   expect(client.isIdentified()).toBe(false);
+  expect(client.getDistinctId()).toBe('');
 }
 
 function expectNoSdkCall(): void {
@@ -224,6 +226,16 @@ describe('initAnalytics — ativo', () => {
 
     expect(analyticsClient.isIdentified()).toBe(expected);
     expect(posthogMock.get_property).toHaveBeenCalledWith('$user_state');
+  });
+
+  it('getDistinctId devolve o distinct_id do SDK', async () => {
+    stubActiveEnv();
+    const { initAnalytics, analyticsClient } = await loadPosthog();
+    posthogMock.get_distinct_id.mockReturnValueOnce('user-1');
+
+    initAnalytics();
+
+    expect(analyticsClient.getDistinctId()).toBe('user-1');
   });
 });
 

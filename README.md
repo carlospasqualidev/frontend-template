@@ -127,6 +127,14 @@ fechado: apaga `is_internal` e `company_id` e registra de novo só as quatro do
 `initAnalytics`. Com o SDK já anônimo, não reseta, para preservar o id anônimo
 até o `identify`.
 
+O `identifyAnalyticsUser` também troca a pessoa: se o SDK ainda guarda outra
+pessoa identificada (`distinct_id` diferente do `user.id`), reseta antes do
+`identify`, que então sai como `$identify` com o `$anon_distinct_id` novo. Com o
+mesmo id não reseta; anônimo, só identifica. Limite conhecido: antes do login, o
+`$pageview` e o autocapture das telas `/login` e `/signup` continuam na pessoa
+anterior, porque abrir a tela não reseta (resetar ali apagaria a identidade de
+outra aba logada, que compartilha o armazenamento do SDK).
+
 O `captureAnalyticsEvent` não preenche nada: quem chama passa todas as
 propriedades. O `captureUserEvent(event, user)` monta as seis a partir do usuário.
 

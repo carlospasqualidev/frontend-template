@@ -68,7 +68,7 @@ export function QuickActions({ className }: QuickActionsProps) {
             <Link
               href={action.href}
               newTabIcon={false}
-              className="group flex h-full items-start gap-3 rounded-2xl border border-border/70 bg-background p-4 text-foreground no-underline transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              className="group flex h-full items-start gap-3 rounded-2xl border border-border/70 bg-background p-4 text-foreground no-underline transition-colors hover:bg-muted/60 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none dark:bg-input/30 dark:hover:bg-input/50"
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <Typography as="span" variant="small" className="block">

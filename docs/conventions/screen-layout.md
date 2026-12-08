@@ -29,6 +29,18 @@ Quando um campo (`InputField`/`NumberField`/`Combobox`/…) exibe mensagem de er
 
 - **Linhas/grids de campos usam `items-start`** — nunca `items-end` ou `items-center` numa linha/grid onde algum campo pode exibir erro. `items-end`/`items-center` ancoram pelo rodapé/meio, que "desce" quando o erro aparece, arrastando os irmãos junto. Com `items-start`, cada item fica preso no topo e o erro cresce para baixo sem mover nada.
 - **Botão/adorno ao lado de um campo**: alinhe-o ao **input**, não ao rodapé do campo (que cresce com o erro). Com o label acima, use `items-start` na linha e desça o botão pela altura do label (`mt-7` ≈ label `text-sm` + `gap-2` do campo) para casar com o input.
+- O `items-start` vale para o grid de **campos**, dentro do card. O grid de **cards** segue a regra abaixo.
+
+## Grid de cards: mesma altura na linha, sem buraco (regra dura)
+
+Card lado a lado tem a mesma altura, e o grid não deixa espaço vazio. Card de tamanho diferente em cada linha parece tela inacabada.
+
+- **O grid de cards não usa `items-start`** (nem `items-center`/`items-end`): fica no padrão do CSS grid (`stretch`), e cada card estica até o mais alto da linha. Ex.: `<form className="grid gap-4 lg:grid-cols-2">` com os `Card` como filhos diretos. O card mais curto fica com espaço sobrando embaixo, e é isso mesmo.
+- **O card é filho direto do grid.** Um wrapper (`div`, `section`) entre o grid e o card estica o wrapper, não o card. Se precisar agrupar, o grupo é o próprio `Card`.
+- **Quantidade ímpar: o último card ocupa a linha inteira** (`className="lg:col-span-2"`), para não sobrar buraco ao lado. O mesmo vale para card que aparece sozinho por permissão (a home faz isso com `QuickActions`). Card largo por natureza (árvore de permissões, tabela) também vai em `lg:col-span-2`.
+- **Agrupe por peso.** Ponha lado a lado cards de conteúdo parecido; se um card tem um campo e o vizinho tem cinco, junte o pequeno a outro card ou dê a linha inteira ao grande.
+- **O skeleton da tela repete o mesmo grid** (mesmas classes e `col-span`), senão o layout pula quando o dado chega.
+- Referências: Visão geral do usuário (`screens/users/details/overviewTab.tsx`, 4 cards em 2 linhas), Perfil da conta (`screens/account/profile/profileTab.tsx`, 3 cards com o último em `lg:col-span-2`) e Visão geral do cargo (`screens/roles/details/overviewTab.tsx`, permissões em `lg:col-span-2`).
 
 ## Ações da tela ficam no topo (`PageActions`)
 

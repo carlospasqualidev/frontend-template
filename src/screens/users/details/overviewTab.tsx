@@ -54,11 +54,7 @@ export function OverviewTab({
   onRequestStatusChange,
 }: OverviewTabProps) {
   return (
-    <form
-      onSubmit={onSubmit}
-      className="grid items-start gap-4 lg:grid-cols-2"
-      noValidate
-    >
+    <form onSubmit={onSubmit} className="grid gap-4 lg:grid-cols-2" noValidate>
       <UserFormFields control={control} mode="edit" readOnly={readOnly} />
 
       <Card

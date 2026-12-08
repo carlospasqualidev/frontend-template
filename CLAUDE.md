@@ -215,6 +215,10 @@ Mínimo para uma tela nova não degradar: nunca remova o `focus-visible:ring`; t
 
 Ícone de ação tem a cor do que a ação faz, nunca o cinza por padrão, com os tons do catálogo do [`RowActions`](src/components/global/rowActions/actions.tsx): excluir, remover e sair em `destructive`; bloquear e suspender em `warning`; ativar e desbloquear em `success`; editar em `info`; a ação principal do fluxo (baixar, adicionar) em `brand`. O cinza (`text-muted-foreground`) fica para ação neutra (copiar, tentar de novo, fechar, voltar) e para ícone de navegação ou decorativo. Cor só por token do tema e nunca como único sinal: o rótulo ou o `tooltip` diz a ação — detalhe em `docs/claude/ui.md`.
 
+## Grid de cards: mesma altura, sem buraco
+
+Card lado a lado tem a mesma altura e o grid não deixa espaço vazio (regra dura). O grid de cards não usa `items-start` (isso é só para grid de campos): fica em `stretch`, com o `Card` como filho direto. Com quantidade ímpar, ou com um card sozinho por permissão, o último vai em `lg:col-span-2`. Agrupe lado a lado cards de peso parecido, e o skeleton repete o mesmo grid — detalhe em [`docs/conventions/screen-layout.md`](docs/conventions/screen-layout.md).
+
 ## Design responsivo
 
 **Não esconda colunas, células ou qualquer conteúdo em mobile** (nada de `hidden`, `md:hidden` ou `md:table-cell` por breakpoint): o que não cabe ganha scroll lateral (`overflow-x-auto`) no container — detalhe em `docs/claude/ui.md`.

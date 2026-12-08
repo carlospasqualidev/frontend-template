@@ -69,7 +69,7 @@ export function UserDetailSkeleton({
       </div>
 
       <TabsContent value={first?.value ?? ''} className="pt-4">
-        <div className="grid items-start gap-4 lg:grid-cols-2" aria-busy>
+        <div className="grid gap-4 lg:grid-cols-2" aria-busy>
           <Card title="Identificação">
             <div className="grid items-start gap-4 sm:grid-cols-2">
               <FieldSkeleton label="Nome" />

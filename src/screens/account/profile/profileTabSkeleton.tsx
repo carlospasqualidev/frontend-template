@@ -24,7 +24,7 @@ export function ProfileTabSkeleton(): JSX.Element {
   const { identification, access, photo } = PROFILE_SECTIONS;
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-2" aria-busy>
+    <div className="grid gap-4 lg:grid-cols-2" aria-busy>
       <Card
         title={identification.title}
         description={identification.description}
@@ -40,7 +40,11 @@ export function ProfileTabSkeleton(): JSX.Element {
           <FieldSkeleton label="Tempo de inatividade (min)" />
         </div>
       </Card>
-      <Card title={photo.title} description={photo.description}>
+      <Card
+        title={photo.title}
+        description={photo.description}
+        className="lg:col-span-2"
+      >
         <SkeletonValue className="size-24 rounded-md" />
       </Card>
     </div>

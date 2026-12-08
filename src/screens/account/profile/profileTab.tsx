@@ -212,7 +212,7 @@ function ProfileForm({ profile }: { profile: AccountProfile }) {
       <form
         id={FORM_ID}
         onSubmit={(event) => void onSubmit(event)}
-        className="grid items-start gap-4 lg:grid-cols-2"
+        className="grid gap-4 lg:grid-cols-2"
         noValidate
       >
         <Card
@@ -263,7 +263,11 @@ function ProfileForm({ profile }: { profile: AccountProfile }) {
           </div>
         </Card>
 
-        <Card title={photo.title} description={photo.description}>
+        <Card
+          title={photo.title}
+          description={photo.description}
+          className="lg:col-span-2"
+        >
           <ProfilePhotoField control={control} />
         </Card>
       </form>

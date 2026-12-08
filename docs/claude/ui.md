@@ -99,6 +99,26 @@ Radix (via shadcn) dá a base de a11y — foco, ARIA, navegação por teclado. M
 - **Não esconda conteúdo só para vidente.** `display: none` / `hidden` esconde de todos; para conteúdo só-leitor-de-tela use a classe utilitária `sr-only`. Para esconder do leitor mas manter visível, `aria-hidden="true"`.
 - **Animação respeita `prefers-reduced-motion`**: Tailwind tem `motion-safe:` / `motion-reduce:` — use em qualquer animação não-trivial.
 
+## Cor de ícone de ação
+
+Um ícone cinza numa ação faz o usuário ler o ícone para saber o que ele faz; a cor certa adianta a leitura e avisa o risco antes do clique. Por isso todo ícone de ação tem a cor do que a ação faz, com os mesmos tons do catálogo do `RowActions` ([`rowActions/actions.tsx`](../../src/components/global/rowActions/actions.tsx)):
+
+| Ação                           | Tom (`tone` / classe)               | Exemplos                                                      |
+| ------------------------------ | ----------------------------------- | ------------------------------------------------------------- |
+| Remove ou encerra algo         | `destructive` / `text-destructive`  | Excluir (lixeira), remover, sair, cancelar assinatura         |
+| Restringe                      | `warning` / `text-warning`          | Bloquear, suspender, arquivar                                 |
+| Libera ou confirma             | `success` / `text-success`          | Ativar, aprovar, desbloquear                                  |
+| Edita                          | `info` / `text-info`                | Editar, renomear                                              |
+| Ação principal do fluxo        | `brand` / `text-brand-text`         | Baixar, adicionar, exportar                                   |
+| Neutra, navegação ou decoração | `neutral` / `text-muted-foreground` | Copiar, tentar de novo, fechar (X), voltar, seta de navegação |
+
+- **Em lista, use o `RowActions` com o catálogo**: o `tone` de cada fábrica já aplica a cor. Ação nova ganha fábrica no catálogo com o `tone` da tabela, nunca cor solta na tela.
+- **Fora do `RowActions`**, num `Button` `outline` ou `ghost`, pinte só o ícone com a classe do tom (`<UserX className="text-warning" />`), e o rótulo continua `foreground`. Referência: Bloquear/Desbloquear da aba Visão geral do usuário (`screens/users/details/overviewTab.tsx`) e Baixar da fatura (`screens/account/billing/billingTab.tsx`).
+- **Botão com variante já colorida** (`destructive`, `default`, `brand`) já dá a cor ao ícone: não pinte de novo.
+- **Cor só por token** (classes semânticas do tema), nunca paleta crua do Tailwind nem hex. Os tons passam de 3:1 sobre `card` e `background` nos dois temas (contraste de elemento gráfico, WCAG 1.4.11).
+- **A cor nunca é o único sinal**: o botão-ícone continua com `tooltip` (que vira `aria-label`) e a ação destrutiva continua no `ConfirmDialog`.
+- **Ícone de estado vazio ou ilustrativo** (`Empty`, ícone do `Modal`) não é ação e segue o padrão do componente.
+
 ## Design responsivo
 
 **Não esconda colunas, células ou qualquer conteúdo em mobile.** Quando uma tabela (ou área) não cabe na largura, a solução é **scroll lateral** dentro do container — não esconder informação.

@@ -211,6 +211,10 @@ Todo texto pt-BR com acentuação correta (sem acento é erro, não estilo) e ar
 
 Mínimo para uma tela nova não degradar: nunca remova o `focus-visible:ring`; toda input precisa de label associada (`placeholder` não é label); botão só com ícone passa `tooltip` em pt-BR ao [`Button`](src/components/global/button/button.tsx) global, que vira `aria-label` e tooltip, nunca só um dos dois (com `asChild`, o `Tooltip` é montado na tela e o `aria-label` vai no botão); contraste mínimo de 4.5:1 para texto sobre fundo; estado e significado nunca só pela cor; em `ConfirmDialog` destrutivo, o foco fica no botão de cancelar — detalhe em `docs/claude/ui.md`.
 
+## Cor de ícone de ação
+
+Ícone de ação tem a cor do que a ação faz, nunca o cinza por padrão, com os tons do catálogo do [`RowActions`](src/components/global/rowActions/actions.tsx): excluir, remover e sair em `destructive`; bloquear e suspender em `warning`; ativar e desbloquear em `success`; editar em `info`; a ação principal do fluxo (baixar, adicionar) em `brand`. O cinza (`text-muted-foreground`) fica para ação neutra (copiar, tentar de novo, fechar, voltar) e para ícone de navegação ou decorativo. Cor só por token do tema e nunca como único sinal: o rótulo ou o `tooltip` diz a ação — detalhe em `docs/claude/ui.md`.
+
 ## Design responsivo
 
 **Não esconda colunas, células ou qualquer conteúdo em mobile** (nada de `hidden`, `md:hidden` ou `md:table-cell` por breakpoint): o que não cabe ganha scroll lateral (`overflow-x-auto`) no container — detalhe em `docs/claude/ui.md`.

@@ -70,7 +70,11 @@ export function OverviewTab({
               variant="outline"
               onClick={(event) => onRequestStatusChange(event.currentTarget)}
             >
-              {user.isActive ? <UserX /> : <UserCheck />}
+              {user.isActive ? (
+                <UserX className="text-warning" />
+              ) : (
+                <UserCheck className="text-success" />
+              )}
               {user.isActive ? 'Bloquear' : 'Desbloquear'}
             </Button>
           )

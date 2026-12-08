@@ -78,7 +78,7 @@ export function BillingTab() {
                 </Typography>
               </div>
               <Button variant="ghost" size="sm" onClick={notifyDemoAction}>
-                <Download />
+                <Download className="text-brand-text" />
                 Baixar
               </Button>
             </li>

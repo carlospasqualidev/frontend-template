@@ -64,7 +64,7 @@ Mapa de significado (use a variante, não invente cor):
 - **`destructive`** (vermelho) — erro / negativo / destrutivo.
 - **`secondary`** (cinza) e **`outline`** (contorno) — **neutro**: rótulos e **totalizadores** (contadores/somatórios como "5 registros", "Total: 1.500 kg"). Totalizador **não tem status** → não recebe cor semântica (nada de arco-íris ciclando `success`/`info`).
 
-Mapa de status→variante que se repete numa tela vive num `Map<string, BadgeVariant>` (sem object-injection). Ao precisar de uma cor nova, **adicione um token na paleta + uma variante no `Badge`** (e atualize a story `stories/ui-primitivos/badge`), nunca cor solta na tela. O mesmo vale para o `Alert` global e para os tons do `RowActions`.
+Mapa de status→variante vive num `Map<string, BadgeVariant>` (sem object-injection), **um por enum, no `utils/` da feature dona do dado**, e toda tela que mostra aquele status importa o mesmo mapa: nunca uma variante literal na célula (`variant="secondary"` para um status) nem um segundo mapa noutra tela. O mesmo vale para limiar que muda a cor (ex.: atraso a partir de N dias): uma constante nomeada, importada por todas as telas. Duas telas com mapas próprios divergem na primeira mudança: foi o que aconteceu com "convidado" azul numa tela e amarelo na outra, e com o atraso vermelho a partir de 30 dias numa e de 90 noutra. Ao precisar de uma cor nova, **adicione um token na paleta + uma variante no `Badge`** (e atualize a story `stories/ui-primitivos/badge`), nunca cor solta na tela. O mesmo vale para o `Alert` global e para os tons do `RowActions`.
 
 ## Tipografia
 

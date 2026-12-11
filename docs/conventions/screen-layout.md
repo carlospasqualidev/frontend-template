@@ -76,6 +76,24 @@ Card lado a lado tem a mesma altura, e o grid não deixa espaço vazio. Card de 
 </Card>
 ```
 
+## Modelo de salvar: uma regra por recipiente
+
+Todo formulário salva de um destes jeitos, e **o recipiente decide qual**, não a preferência da tarefa nem o irmão mais próximo. Antes de escrever um formulário, ache o recipiente aqui e siga a linha dele; se o código vizinho discordar desta tabela, a tabela vence e a divergência vai para o retorno da tarefa.
+
+| Recipiente                                                                                                                   | Botão                                                                                                                                                                                  | Onde                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **Modal** de criar ou editar                                                                                                 | **Sempre visível, `disabled={!formState.isDirty}`** (mais os outros bloqueios), `loading` ao enviar                                                                                    | `ModalActions` (ver o comentário em [`modal.tsx`](../../src/components/global/modal/modal.tsx))                          |
+| **Tela de detalhe ou de criação**, ou tela inteira que é um formulário só (configurações, perfil)                            | **Aparece quando há mudança**: `Descartar` + `Salvar alterações` no detalhe; `Cancelar` + `Criar` na criação                                                                           | Topo, no `PageActions` (seção abaixo)                                                                                    |
+| **Cartão com formulário próprio**, quando a tela ou aba tem mais de um formulário e um `Salvar` no topo não diria qual grava | **Sempre visível, `disabled={!formState.isDirty}`**, `loading` ao enviar. Sem permissão de update, o botão não existe                                                                  | No fim do cartão, à direita (`<div className="flex justify-end">`); ao lado do campo quando o formulário tem um campo só |
+| **Interruptor isolado** (um `Switch` que liga ou desliga uma coisa, sozinho no cartão, sem outro campo)                      | **Nenhum: grava ao trocar.** `disabled` enquanto grava, toast de sucesso, e na falha o interruptor volta à posição anterior (o `checked` vem do dado do servidor, não de estado local) | O próprio interruptor, no `action` do `Card`                                                                             |
+
+Regras que fecham as brechas:
+
+- **`Switch` dentro de um formulário que tem outros campos é campo, não ação**: não grava sozinho, entra no `Salvar` do formulário.
+- **Rótulo:** `Salvar alterações` no `PageActions`; nos cartões, `Salvar` + o que grava quando a tela tem mais de um cartão que salva (`Salvar identidade`, `Salvar modelos`).
+- **Por que o cartão não esconde o botão:** escondido, ele faz o cartão crescer quando a pessoa digita e esconde a ação até ela adivinhar que existe. O `PageActions` pode esconder porque ocupa um slot fixo do topo, e o lugar dele não muda.
+- **Mudou esta regra? Mude aqui, no comentário do componente global que a aplica (`ModalActions`, `PageActions`) e em [`usabilidade.md`](../claude/usabilidade.md) no mesmo PR.** Regra que muda só no código vira duas regras, e a próxima tarefa copia a errada.
+
 ## Detalhe = Edição (edição sempre liberada; salvar aparece quando há mudança)
 
 **Quando uma entidade tem edição, a tela de detalhe É a tela de edição — não crie uma tela separada só de visualização.** Regra de produto: **a ação tem que ser o mais simples possível** — a tela **abre já editável**, sem passo intermediário de "Editar". Os campos ficam editáveis desde o primeiro render; **o `Salvar alterações` só aparece quando há mudança** (o formulário fica _dirty_). Isto vale para a **tela** de detalhe; no **modal** o salvar fica sempre visível e desabilitado até haver mudança (ver `components.md`). No topo (`PageActions`):

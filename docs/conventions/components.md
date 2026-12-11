@@ -195,7 +195,7 @@ export function Field(props: FieldProps<...>) {
 }
 ```
 
-**Confirmações de ação (delete, publicar, arquivar)**: use `ConfirmDialog` com modo uncontrolled — dispensa `useState` no consumidor:
+**Confirmações de ação (delete, publicar, arquivar)**: use `ConfirmDialog` com modo uncontrolled — dispensa `useState` no consumidor. Confirma tudo o que apaga ou que a mesma tela não desfaz, inclusive **recusar** (convite, pedido), **cancelar** (acordo, convite) e **revogar**: se uma tela confirma "Recusar", todas confirmam. Toda ação dessas leva `destructive`. Quando o verbo da ação é "Cancelar" (`Cancelar acordo`), passe `cancelLabel="Voltar"`, para não pôr dois "Cancelar" lado a lado:
 
 ```tsx
 <ConfirmDialog

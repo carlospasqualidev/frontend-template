@@ -13,6 +13,8 @@ Quando a maioria dos valores cai em poucas opções (hoje, daqui a 7 dias, 10%, 
 
 Esconder a ação deixa o usuário sem saber se ela existe. Mostre-a desabilitada e diga por quê, com `disabledReason` do [`Button`](../../src/components/global/button/button.tsx), o mecanismo único (vira tooltip e parte do nome acessível: "rótulo: motivo"; focável, com `aria-disabled`, clique e Enter bloqueados), usado por [`RowActions`](../../src/components/global/rowActions/rowActions.tsx), [`ActionMenu`](../../src/components/global/actionMenu/actionMenu.tsx) e [`FilePickerButton`](../../src/components/global/filePickerButton/filePickerButton.tsx). As ações de linha comuns vêm do catálogo [`actions.tsx`](../../src/components/global/rowActions/actions.tsx) (`editAction`, `deleteAction`, `downloadAction`, `retryAction`, `copyAction`, `blockAction`, `unblockAction`). Sem permissão para a tela inteira, use [`NoAccess`](../../src/components/global/noAccess/noAccess.tsx) em vez de uma tela vazia.
 
+Exceção, e só ela: **sem permissão, a ação não existe para o usuário e some** (botão, item de menu, ação de linha, "Novo"). Toda ação que chama uma rota de escrita tem esse gate, com `hasPermission` na **mesma chave** que a rota exige no servidor; ação sem gate aparece para quem só lê, que clica e leva a recusa do servidor. O estado do registro ("Registro em uso") desabilita com motivo; a permissão esconde.
+
 - Exemplo: "Excluir" desabilitado com o motivo "Registro em uso".
 - Anti-padrão: botão que some sem explicação; botão desabilitado sem motivo; esconder só no mobile.
 
@@ -42,4 +44,4 @@ Nada que o usuário já fez pode se perder sem aviso. Formulário sujo avisa na 
 O caminho mais comum não passa por menu, confirmação ou segunda tela. Em modal, o botão de salvar fica sempre visível (`disabled` até haver mudança, mais `loading` ao enviar), para o usuário não procurá-lo. Ação frequente de item é ícone no `RowActions`, e o escape é o `actionsColumn` ("⋯"); o [`ActionMenu`](../../src/components/global/actionMenu/actionMenu.tsx) é o botão de barra "Outras opções". Busca no servidor: [`AsyncCombobox`](../../src/components/global/form/asyncCombobox.tsx) com `minChars` evita consulta a cada letra e diz "Digite ao menos N caracteres.". Confirmação só para o que apaga ou desfaz.
 
 - Exemplo: editar um campo e salvar no mesmo modal, sem rolar até achar o botão.
-- Anti-padrão: em modal, salvar que só aparece depois de digitar; confirmação para ação reversível. Tela de detalhe e de criação seguem `docs/conventions/screen-layout.md`, não esta regra.
+- Anti-padrão: em modal ou em cartão com formulário próprio, salvar que só aparece depois de digitar; interruptor sozinho que pede um "Salvar"; confirmação para ação reversível. O jeito de salvar de cada recipiente (modal, tela de detalhe e de criação, cartão, interruptor isolado) está na tabela "Modelo de salvar" de [`screen-layout.md`](../conventions/screen-layout.md).

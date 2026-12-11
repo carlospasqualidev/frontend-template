@@ -69,7 +69,7 @@ export const downloadAction = make({
 /** Reprocessar a linha (ex.: um job que falhou). */
 export const retryAction = make({
   key: 'retry',
-  label: 'Tentar de novo',
+  label: 'Tentar novamente',
   icon: <RotateCcw />,
   tone: 'neutral',
 });

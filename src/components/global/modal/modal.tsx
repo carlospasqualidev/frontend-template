@@ -392,7 +392,9 @@ export function Modal({
  * Como o rodapé fica fora do `<form>`, o submit liga-se a ele por `form={FORM_ID}`.
  * O botão de salvar fica sempre visível, com `disabled` até haver mudança
  * (`!formState.isDirty`), combinado com os demais bloqueios. Sem "Cancelar"
- * próprio: o X e o clique fora já cancelam.
+ * próprio: o X e o clique fora já cancelam. A regra de cada recipiente (modal,
+ * tela, cartão, interruptor) está em "Modelo de salvar", em
+ * `docs/conventions/screen-layout.md`; mudou aqui, mude lá no mesmo PR.
  */
 export function ModalActions({
   children,

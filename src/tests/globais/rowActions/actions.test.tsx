@@ -28,7 +28,7 @@ const catalog = [
   {
     factory: retryAction,
     key: 'retry',
-    label: 'Tentar de novo',
+    label: 'Tentar novamente',
     tone: 'neutral',
   },
   { factory: copyAction, key: 'copy', label: 'Copiar', tone: 'neutral' },

@@ -54,24 +54,24 @@ O que torna uma tarefa pronta (loop por tarefa, fechamento da entrega, como repo
 
 As regras que valem para toda tarefa ficam neste arquivo. As de cada área vivem nos guias abaixo, lidos sob demanda (não importe com `@`: o guia entra quando a tarefa chega na área dele).
 
-| Arquivo                                                                            | Quando ler                                                                                                     |
-| ---------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| [`docs/definition-of-done.md`](docs/definition-of-done.md)                         | Ao começar e ao fechar qualquer tarefa, e antes de reportar                                                    |
-| [`docs/guardrails.md`](docs/guardrails.md)                                         | Antes de push, commit, mexer em config, desligar teste ou lint, ou apontar o e2e para outro server             |
-| [`docs/testing-guide.md`](docs/testing-guide.md)                                   | Antes de escrever ou mudar teste Vitest ou spec Playwright, e antes de rodar o e2e                             |
-| [`docs/conventions/routes-and-screens.md`](docs/conventions/routes-and-screens.md) | Antes de criar tela, rota, link, item de menu ou sub-tela                                                      |
-| [`docs/conventions/screen-layout.md`](docs/conventions/screen-layout.md)           | Antes de pôr botão, ação de tela (`PageActions`), tela de detalhe/edição ou ação de item                       |
-| [`docs/conventions/http-and-state.md`](docs/conventions/http-and-state.md)         | Antes de chamar API, mexer em `queryKey`/`useQuery`/`useMutation`, sessão, permissões, estado global ou env    |
-| [`docs/conventions/forms.md`](docs/conventions/forms.md)                           | Antes de criar ou mudar formulário, campo, máscara ou schema Zod                                               |
-| [`docs/conventions/components.md`](docs/conventions/components.md)                 | Antes de usar ou criar componente global ou shadcn, modal, card, popover/z-index, toast, demonstração ou story |
-| [`docs/conventions/theme.md`](docs/conventions/theme.md)                           | Antes de mexer em cor, tema claro/escuro, gráfico, badge ou tipografia                                         |
-| [`docs/conventions/filters-and-tables.md`](docs/conventions/filters-and-tables.md) | Antes de criar listagem, filtro, cabeçalho de tela com filtros ou `DataTable`                                  |
-| [`docs/dates.md`](docs/dates.md)                                                   | Antes de exibir, preencher, gravar ou filtrar data                                                             |
-| [`docs/claude/ui.md`](docs/claude/ui.md)                                           | Antes de escrever JSX, skeleton, carregamento, texto com acento, tabela larga, foco, ícone ou modal            |
-| [`docs/claude/usabilidade.md`](docs/claude/usabilidade.md)                         | Antes de criar formulário, lista, ação de item, seletor, anexo ou modal: o detalhe dos seis princípios         |
-| [`docs/claude/erros-e-seguranca.md`](docs/claude/erros-e-seguranca.md)             | Ao indexar por variável, logar/reportar erro, pôr dado na URL ou filtro, ou PII em toast, mock, story ou form  |
-| [`docs/claude/dependencias.md`](docs/claude/dependencias.md)                       | Antes de atualizar `@tanstack/*` ou Storybook, ou mexer em `overrides` do `pnpm-workspace.yaml`                |
-| [`docs/claude/estrutura-e-scripts.md`](docs/claude/estrutura-e-scripts.md)         | Antes de criar pasta ou arquivo novo em `src/`, ou rodar um script que não seja o `pnpm run check`             |
+| Arquivo                                                                            | Quando ler                                                                                                                   |
+| ---------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| [`docs/definition-of-done.md`](docs/definition-of-done.md)                         | Ao começar e ao fechar qualquer tarefa, e antes de reportar                                                                  |
+| [`docs/guardrails.md`](docs/guardrails.md)                                         | Antes de push, commit, mexer em config, desligar teste ou lint, ou apontar o e2e para outro server                           |
+| [`docs/testing-guide.md`](docs/testing-guide.md)                                   | Antes de escrever ou mudar teste Vitest ou spec Playwright, e antes de rodar o e2e                                           |
+| [`docs/conventions/routes-and-screens.md`](docs/conventions/routes-and-screens.md) | Antes de criar tela, rota, link, item de menu ou sub-tela                                                                    |
+| [`docs/conventions/screen-layout.md`](docs/conventions/screen-layout.md)           | Antes de pôr botão, ação de tela (`PageActions`), tela de detalhe/edição, ação de item ou o jeito de salvar de um formulário |
+| [`docs/conventions/http-and-state.md`](docs/conventions/http-and-state.md)         | Antes de chamar API, mexer em `queryKey`/`useQuery`/`useMutation`, sessão, permissões, estado global ou env                  |
+| [`docs/conventions/forms.md`](docs/conventions/forms.md)                           | Antes de criar ou mudar formulário, campo, máscara ou schema Zod                                                             |
+| [`docs/conventions/components.md`](docs/conventions/components.md)                 | Antes de usar ou criar componente global ou shadcn, modal, card, popover/z-index, toast, demonstração ou story               |
+| [`docs/conventions/theme.md`](docs/conventions/theme.md)                           | Antes de mexer em cor, tema claro/escuro, gráfico, badge ou tipografia                                                       |
+| [`docs/conventions/filters-and-tables.md`](docs/conventions/filters-and-tables.md) | Antes de criar listagem, filtro, cabeçalho de tela com filtros ou `DataTable`                                                |
+| [`docs/dates.md`](docs/dates.md)                                                   | Antes de exibir, preencher, gravar ou filtrar data                                                                           |
+| [`docs/claude/ui.md`](docs/claude/ui.md)                                           | Antes de escrever JSX, skeleton, carregamento, texto com acento, tabela larga, foco, ícone ou modal                          |
+| [`docs/claude/usabilidade.md`](docs/claude/usabilidade.md)                         | Antes de criar formulário, lista, ação de item, seletor, anexo ou modal: o detalhe dos seis princípios                       |
+| [`docs/claude/erros-e-seguranca.md`](docs/claude/erros-e-seguranca.md)             | Ao indexar por variável, logar/reportar erro, pôr dado na URL ou filtro, ou PII em toast, mock, story ou form                |
+| [`docs/claude/dependencias.md`](docs/claude/dependencias.md)                       | Antes de atualizar `@tanstack/*` ou Storybook, ou mexer em `overrides` do `pnpm-workspace.yaml`                              |
+| [`docs/claude/estrutura-e-scripts.md`](docs/claude/estrutura-e-scripts.md)         | Antes de criar pasta ou arquivo novo em `src/`, ou rodar um script que não seja o `pnpm run check`                           |
 
 ## Linguagem de código
 
@@ -192,6 +192,7 @@ Todo texto exposto ao usuário em **português brasileiro (pt-BR)**.
   - **Mantém:** validação e erro, aviso de risco, regra de negócio que o rótulo não revela, empty state que orienta o próximo passo, texto de acessibilidade (a `DialogDescription` exigida pelo Radix vai `sr-only`). Na dúvida, corte o que só repete e pergunte pelo resto.
 
 - **Nomes de rótulos:** o texto de botão, coluna, aba e opção segue cinco critérios e uma regra de desempate — detalhe em `docs/claude/ui.md`.
+- **Um nome por conceito, o do [`docs/glossario.md`](docs/glossario.md).** O mesmo conceito não ganha dois nomes em telas diferentes ("título" numa, "dívida" noutra; "credor" e "credora" na mesma aba), nem o mesmo verbo dois textos ("Excluir"/"Apagar", "Tentar novamente"/"Tentar de novo"). Termo novo de domínio entra no glossário antes de ir para a tela, no mesmo PR.
 
 ### Ordem das ações
 

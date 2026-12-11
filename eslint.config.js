@@ -10,6 +10,43 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import reactRefresh from 'eslint-plugin-react-refresh';
 import { defineConfig, globalIgnores } from 'eslint/config';
 
+// Regras que o texto já tinha e o código derivado violou mesmo assim (lição do
+// CobraMelhor, dez/2026): o que dá para checar mecanicamente vira erro de lint.
+const restrictedSyntax = [
+  {
+    // `toLocale*` sem locale usa o do ambiente: passa na máquina pt-BR e quebra no CI.
+    selector:
+      "CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/][arguments.length=0]",
+    message:
+      "Passe o locale explícito, ex.: toLocaleString('pt-BR', …), ou use os helpers de lib/format e lib/dateTime. Ver docs/guardrails.md.",
+  },
+  {
+    selector:
+      "CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/] > Identifier.arguments[name='undefined']",
+    message:
+      "'undefined' usa o locale do ambiente. Passe o locale explícito, ex.: toLocaleString('pt-BR', …).",
+  },
+];
+
+// Só nas telas: menus globais (navUser) navegam no clique de propósito, para fechar
+// o menu e respeitar a navegação barrada.
+const screenRestrictedSyntax = [
+  ...restrictedSyntax,
+  {
+    // Hyperlink é <a href> (docs/conventions/routes-and-screens.md, regra dura).
+    selector:
+      "JSXAttribute[name.name='onClick'] CallExpression[callee.name='navigate']",
+    message:
+      'Navegar no onClick tira do usuário abrir em nova aba e copiar o link. Use o Link global com href (ou Button asChild + Link). Ver docs/conventions/routes-and-screens.md.',
+  },
+  {
+    // Tabela crua foge do cabeçalho, da paginação e do estado vazio padrão.
+    selector: "JSXOpeningElement[name.name='table']",
+    message:
+      'Use DataTable (lista) ou FormTable (coleção editável), nunca <table> crua. Ver docs/conventions/filters-and-tables.md.',
+  },
+];
+
 export default defineConfig([globalIgnores(['dist', 'storybook-static']), {
   files: ['**/*.{ts,tsx}'],
   extends: [
@@ -27,6 +64,7 @@ export default defineConfig([globalIgnores(['dist', 'storybook-static']), {
     security,
   },
   rules: {
+    'no-restricted-syntax': ['error', ...restrictedSyntax],
     'security/detect-object-injection': 'warn',
     'security/detect-non-literal-regexp': 'warn',
     'security/detect-unsafe-regex': 'warn',
@@ -55,5 +93,10 @@ export default defineConfig([globalIgnores(['dist', 'storybook-static']), {
         'newlines-between': 'always',
       },
     ],
+  },
+}, {
+  files: ['src/screens/**/*.tsx'],
+  rules: {
+    'no-restricted-syntax': ['error', ...screenRestrictedSyntax],
   },
 }, ...storybook.configs["flat/recommended"]]);

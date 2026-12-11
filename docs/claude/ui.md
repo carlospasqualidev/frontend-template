@@ -65,6 +65,23 @@ A versão enxuta mostra **o que** o bloco é (uma seção de resumo com 3 elemen
 ❌ `z.string().min(1, 'Campo obrigatorio.')`
 ✓ `z.string().min(1, 'Campo obrigatório.')`
 
+## Hierarquia de informação (regra dura)
+
+Todo card, modal ou seção que **informa** (não um formulário) tem três níveis, e quem bate o olho lê primeiro o que importa mais. Antes de escrever o JSX, escreva os três níveis numa linha cada; se não der, o card ainda não tem estrutura.
+
+1. **O fato principal, primeiro e junto.** O estado do registro e os dados que o definem (quem, desde quando, até quando, quanto) ficam no topo, na [`DefinitionList`](../../src/components/global/definitionList/definitionList.tsx) (rótulo → valor), nunca numa frase que esconde o dado no meio do texto ("Este título está com X desde 11/12/2026."). Datas que formam um intervalo (desde / até) ficam lado a lado, não uma no topo e outra no rodapé.
+2. **Grupos nomeados, um tipo de item por grupo.** Cada grupo tem um rótulo próprio (`Typography variant="small"`, o rótulo de grupo da hierarquia de títulos em [`theme.md`](../conventions/theme.md); nunca uma frase-introdução em texto corrido como "Você autorizou X a:"). Item de natureza diferente não entra na lista dos outros: o que o parceiro **pode fazer**, os **limites** dele e o que **você** pode fazer são três grupos, não uma lista com uma linha a mais.
+3. **Apoio em `muted`.** Só o que a decisão **não** depende: explicação, origem do dado, observação. Limite, prazo, valor e quantidade que restringem uma ação são conteúdo (nível 1 ou 2), **nunca** rodapé `muted text-xs`.
+
+E ainda:
+
+- **Um sinal por item.** Numa lista que já se chama "pode fazer", o check repetido em toda linha é ruído; o ícone do assunto basta. Check e ícone juntos só quando a lista mistura concedido e negado, e aí o negado aparece.
+- **Mesmo peso para o mesmo nível.** Dois grupos irmãos têm o mesmo rótulo de grupo, o mesmo tamanho e o mesmo espaçamento; o espaço entre grupos é maior que o espaço entre itens de um grupo.
+- **Prova:** na captura do card, tape os olhos até ver só borrões: o primeiro borrão que chama atenção tem que ser o fato principal. Se tudo tem o mesmo peso, falta hierarquia.
+
+❌ Card de um título delegado como sequência de frases do mesmo tamanho: "Este título está com X desde 11/12/2026." · "Você autorizou X a:" · lista com check · "Você pode estornar…" metido na lista · desconto, parcelas e data de devolução em `muted text-xs` no rodapé.
+✓ `DefinitionList` no topo (Com · Desde · Até) → grupo "Pode fazer" (ícone + rótulo) → grupo "Limites" (`DefinitionList`: Desconto · Parcelas) → grupo "Você" (estorno) → apoio `muted` só se houver.
+
 ## Nomes de rótulos
 
 O nome de botão, coluna, aba, filtro e opção é o que o usuário lê para decidir. Cinco critérios:

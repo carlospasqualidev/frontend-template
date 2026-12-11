@@ -29,6 +29,10 @@ import type { Meta, StoryObj } from '@storybook/tanstack-react';
 
 import { Button } from '@/components/global/button/button';
 import { Card } from '@/components/global/card/card';
+import {
+  DefinitionItem,
+  DefinitionList as DefinitionListGrid,
+} from '@/components/global/definitionList/definitionList';
 import { ConfirmDialog } from '@/components/global/confirmDialog/confirmDialog';
 import { InputField } from '@/components/global/form/inputField';
 import { Select } from '@/components/global/form/select';
@@ -454,22 +458,6 @@ function ToggleListDemo() {
 // screens/users/details/overviewTab.tsx (card "Situação")
 // ============================================================================
 
-interface DefinitionItemProps {
-  label: string;
-  children: React.ReactNode;
-}
-
-function DefinitionItem({ label, children }: DefinitionItemProps) {
-  return (
-    <div className="space-y-1">
-      <Typography variant="small" className="text-muted-foreground">
-        {label}
-      </Typography>
-      <div className="text-sm">{children}</div>
-    </div>
-  );
-}
-
 function DefinitionListDemo() {
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -477,7 +465,7 @@ function DefinitionListDemo() {
         title="Identificação"
         description="Use `<dl>` semântico para listas de propriedade → valor: detalhes de registro, cabeçalho de entidades, dados de contato."
       >
-        <dl className="grid gap-4 sm:grid-cols-2">
+        <DefinitionListGrid>
           <DefinitionItem label="Nome">Ana Silva</DefinitionItem>
           <DefinitionItem label="E-mail">ana.silva@empresa.com</DefinitionItem>
           <DefinitionItem label="Papel">Administrador</DefinitionItem>
@@ -487,17 +475,17 @@ function DefinitionListDemo() {
               usr_8f3c1e9a-4b2d-4f6e-9c8b-2a1d3e5f7g9h
             </code>
           </DefinitionItem>
-        </dl>
+        </DefinitionListGrid>
       </Card>
 
       <Card
         title="Acesso"
         description="Pares discretos, sem ação inline. Quando o valor merece ação (editar, copiar), prefira o padrão Lista com ações por item."
       >
-        <dl className="grid gap-4 sm:grid-cols-2">
+        <DefinitionListGrid>
           <DefinitionItem label="Cadastrado em">02/03/2026</DefinitionItem>
           <DefinitionItem label="Último acesso">15/05/2026</DefinitionItem>
-        </dl>
+        </DefinitionListGrid>
       </Card>
     </div>
   );

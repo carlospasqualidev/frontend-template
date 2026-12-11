@@ -1,8 +1,11 @@
-import { type FormEvent, type ReactNode } from 'react';
+import { type FormEvent } from 'react';
 import { type Control } from 'react-hook-form';
 
 import { Card } from '@/components/global/card/card';
-import { Typography } from '@/components/ui/typography';
+import {
+  DefinitionItem,
+  DefinitionList,
+} from '@/components/global/definitionList/definitionList';
 import { dateFormatter } from '@/lib/dateTime/dateFormatter';
 import { APP_LOCALE } from '@/lib/locale';
 import { type RoleFormValues } from '@/screens/roles/utils/roleForm';
@@ -11,25 +14,6 @@ import {
   RolePermissionsCard,
 } from '@/screens/roles/utils/roleFormFields';
 import { type Role } from '@/services/roles/types';
-
-function DefinitionItem({
-  label,
-  children,
-}: {
-  label: string;
-  children: ReactNode;
-}) {
-  return (
-    <div className="space-y-1">
-      <dt>
-        <Typography as="span" variant="small" className="text-muted-foreground">
-          {label}
-        </Typography>
-      </dt>
-      <dd className="text-sm">{children}</dd>
-    </div>
-  );
-}
 
 function usersCountText(count: number): string {
   if (count === 0) return 'Nenhum usuário';
@@ -62,7 +46,7 @@ export function OverviewTab({
       <RoleIdentityCard control={control} readOnly={readOnly} />
 
       <Card title="Resumo">
-        <dl className="grid gap-4 sm:grid-cols-2">
+        <DefinitionList>
           <DefinitionItem label="Usuários">
             {usersCountText(role.usersCount)}
           </DefinitionItem>
@@ -85,7 +69,7 @@ export function OverviewTab({
               {role.id}
             </code>
           </DefinitionItem>
-        </dl>
+        </DefinitionList>
       </Card>
 
       <RolePermissionsCard
